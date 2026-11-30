@@ -1,0 +1,115 @@
+name: ktServe extension benchmark diagnostic (shared runner)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/extension-benchmark-diagnostic.yml'
+      - 'scripts/benchmark-extensions.py'
+      - 'scripts/benchmark-access-log.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ktserve-extension-benchmark-diagnostic-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Same-host diagnostic (${{ matrix.fixture }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [core, native, jvm, access-log]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        if: matrix.fixture == 'core' || matrix.fixture == 'access-log'
+        with:
+          # The core reference predates extensions; the CLI reference is preview 0.1.6.
+          ref: ${{ matrix.fixture == 'core' && '0adfa9bf1d9dab2d84344eb82fb7512d63e43697' || 'cb0248c2bb6daa02d22bee1d2648861a1430663f' }}
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Build the benchmark binaries and record the toolchains
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          results="$RUNNER_TEMP/extension-diagnostic"
+          mkdir -p "$results"
+          sources=(candidate)
+          if [[ -d reference ]]; then sources+=(reference); fi
+          for source in "${sources[@]}"; do
+            core="$source/components/ktserve"
+            export KTSERVE_CI_GRADLE_COMMAND="$core/gradlew"
+            case "$FIXTURE" in
+              core) project="$core"; task=linkReleaseExecutableNative ;;
+              access-log) project="$core/experiments/cli/static"; task=linkReleaseExecutableNative ;;
+              native) project="$core/examples/extensions"; task=linkReleaseExecutableNative ;;
+              jvm) project="$core/examples/extensions"; task=installJvmConsumer ;;
+            esac
+            provenance="$results/$source-toolchain.txt"
+            {
+              git -C "$source" rev-parse HEAD
+              java -version
+              "$core/gradlew" -p "$project" --version
+              grep -m 1 'kotlin("multiplatform") version' "$project/build.gradle.kts"
+              printf '%s -p %s -Pbenchmark.targetArch=x86_64 %s\n' "$KTSERVE_CI_GRADLE_COMMAND" "$project" "$task"
+            } > "$provenance" 2>&1
+            bash candidate/scripts/ci-gradle.sh -p "$project" -Pbenchmark.targetArch=x86_64 "$task"
+          done
+      - name: Install the pinned load generator
+        run: |
+          asset=vegeta_12.13.0_linux_amd64.tar.gz
+          curl -fsSL --retry 3 "https://github.com/tsenart/vegeta/releases/download/v12.13.0/$asset" -o "$RUNNER_TEMP/$asset"
+          printf '%s  %s\n' e8759ce45c14e18374bdccd3ba6068197bc3a9f9b7e484db3837f701b9d12e61 "$RUNNER_TEMP/$asset" | sha256sum --strict -c -
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP" vegeta
+      - name: Rehearse the fixed-rate benchmark on one VM
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          {
+            echo '## Same-host extension benchmark diagnostic'
+            echo 'The server and load generator share this GitHub-hosted VM. The artifacts are diagnostic evidence only.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          results="$RUNNER_TEMP/extension-diagnostic"
+          read -r server_cpu load_cpu < <(python3 -c 'import os; cpus = sorted(os.sched_getaffinity(0)); print(*cpus[:2])')
+          test -n "$server_cpu" && test -n "$load_cpu"
+          options=(--local --server-cpus "$server_cpu" --load-cpus "$load_cpu" --vegeta "$RUNNER_TEMP/vegeta"
+                   --rates 400 --repeats 2 --connections 8 --warmup 3 --duration 4)
+          core=candidate/components/ktserve
+          reference=reference/components/ktserve
+          native=build/bin/native/releaseExecutable
+          case "$FIXTURE" in
+            core)
+              cat "$results/reference-toolchain.txt" "$results/candidate-toolchain.txt" > "$results/toolchains.txt"
+              python3 candidate/scripts/benchmark-extensions.py native "$core/$native/ktserve.kexe" "$results/cases" \
+                --core-reference "$reference/$native/ktserve.kexe" --toolchain "$results/toolchains.txt" "${options[@]}" ;;
+            access-log)
+              python3 candidate/scripts/benchmark-access-log.py "$reference/experiments/cli/static/$native/ktserve.kexe" "$results/cases" \
+                --compare-binary "$core/experiments/cli/static/$native/ktserve.kexe" \
+                --toolchain "$results/reference-toolchain.txt" --compare-toolchain "$results/candidate-toolchain.txt" "${options[@]}" ;;
+            native)
+              python3 candidate/scripts/benchmark-extensions.py native \
+                "$core/examples/extensions/$native/extension-consumer.kexe" "$results/cases" \
+                --toolchain "$results/candidate-toolchain.txt" "${options[@]}" ;;
+            jvm)
+              python3 candidate/scripts/benchmark-extensions.py jvm "$core/examples/extensions/build/jvm-consumer" "$results/cases" \
+                --toolchain "$results/candidate-toolchain.txt" "${options[@]}" ;;
+          esac
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: ${{ !cancelled() }}
+        with:
+          name: same-host-extension-diagnostic-${{ matrix.fixture }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/extension-diagnostic/
+          if-no-files-found: warn
