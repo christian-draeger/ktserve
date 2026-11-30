@@ -181,6 +181,33 @@ appropriate for your application platform. The callback runs during server start
 The HTTP response counts toward `ServerLimits.responseBodyBytes`.
 [OpenAPI 3.1.2](https://spec.openapis.org/oas/v3.1.2.html)
 
+### Swagger UI
+
+Opt in with `swaggerUi()` to serve an interactive API reference at `/swagger/`. The
+extension ships the Swagger UI JavaScript and stylesheet and serves them from the
+same listener on JVM and Native. Allow a 2 MiB response so the server can send the
+JavaScript bundle.
+
+```kotlin
+import codes.draeger.ktserve.*
+import codes.draeger.ktserve.openapi.*
+
+fun main() = serve(limits = ServerLimits(responseBodyBytes = 2 * 1024 * 1024)) {
+    install(openApi(title = "Users", version = "1.0.0") {
+        swaggerUi()
+    })
+    api {
+        get("/health") { "ok" }
+    }
+}
+```
+
+By default the UI reads `/swagger/openapi.json`. Set `serveAt("/openapi.json")` to use
+that endpoint instead, or pass `swaggerUi(at = "/reference")` to change the UI
+path. The UI can send requests to the documented endpoints from the browser.
+Apply the application's access policy to both the UI and its JSON endpoint when
+the API reference is private. [Swagger UI](https://github.com/swagger-api/swagger-ui/tree/v5.36.0)
+
 ## OpenTelemetry on the JVM
 
 Pass an application-configured `OpenTelemetry` instance to `install(openTelemetry(...))`.

@@ -10,6 +10,10 @@ gradle.rootProject { project ->
             libraries.each { library ->
                 def prefix = library == project ? '' : "${library.name}:"
                 configurations["${prefix}jvm".toString()] = library.configurations.getByName('jvmRuntimeClasspath')
+                def swaggerUi = library.configurations.findByName('swaggerUiDistribution')
+                if (swaggerUi != null) {
+                    configurations["${prefix}swaggerUi".toString()] = swaggerUi
+                }
                 if (library.name != 'ktserve-opentelemetry') {
                     ['linuxX64', 'linuxArm64', 'macosArm64'].each { target ->
                         configurations["${prefix}${target}".toString()] =

@@ -17,6 +17,7 @@ fun openApi(
             description.endpoint?.let { path ->
                 val snapshot = response(document.encodeToByteArray(), contentType = "application/json")
                 get(path) { snapshot }
+                description.swaggerUiPath?.let { mount -> registerSwaggerUi(mount, documentPath = path) }
             }
             description.consumer?.invoke(document)
         }

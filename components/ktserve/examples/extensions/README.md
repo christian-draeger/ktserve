@@ -21,6 +21,9 @@ For a Native build, use `linkReleaseExecutableNative` and launch
 `$app/build/bin/native/releaseExecutable/extension-consumer.kexe 8080`. The Native
 app uses the same routes and portable extensions.
 
+Open [Swagger UI](http://127.0.0.1:8080/swagger/) to browse the API. The generated
+document is also available at `/openapi.json`.
+
 ## Create and complete a task
 
 Run these commands against a fresh instance.
@@ -46,7 +49,7 @@ spans from a bounded background batch processor.
 ## Tests and profiling
 
 The [HTTP smoke](smoke.py) checks authorization, allowed and denied preflights, typed
-validation, workspace isolation, task updates and OpenAPI. The Maven rehearsal runs
+validation, workspace isolation, task updates, OpenAPI and Swagger UI. The Maven rehearsal runs
 the same smoke against staged artifacts with `-Pktserve.version=<version>`.
 
 Use the [extension benchmark](../../../../scripts/benchmark-extensions.md) to measure
