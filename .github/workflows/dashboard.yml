@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       run_benchmark:
-        description: Run the Ubuntu x86_64 and ARM64 benchmarks before publishing
+        description: Run the Ubuntu x86_64 and ARM64 benchmarks before building the dashboard
         type: boolean
         default: true
       repetitions:
@@ -374,23 +374,3 @@ jobs:
           else
             python3 scripts/build-dashboard.py dist
           fi
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
-        with:
-          path: dist
-
-  deploy:
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref_name == 'main' }}
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

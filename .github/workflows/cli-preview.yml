@@ -256,7 +256,7 @@ jobs:
           Repeat `--dependency` as needed. Use fixed versions and artifacts that support your Kotlin/Native target.
           The CLI bundles the project inputs and compiles the app locally with the Gradle wrapper.
           The preview is tested with JDK 21 on Linux x86-64 and Apple Silicon macOS with full Xcode.
-          [Kotlin stdin quickstart](https://christian-draeger.github.io/ktserve/docs.html#cli-kotlin)
+          [Kotlin stdin quickstart](https://ktserve.draeger.codes/docs/cli/#cli-kotlin)
 
           Run the typed example with validation and OpenAPI:
 
@@ -281,7 +281,7 @@ jobs:
           PORT=8443 ./ktserve serve ./public --tls-cert fullchain.pem --tls-key key.pem
           ```
 
-          [CLI documentation](https://christian-draeger.github.io/ktserve/docs.html#static-files)
+          [CLI documentation](https://ktserve.draeger.codes/docs/cli/#static-files)
           EOF
           sed -i "s|TYPED_EXAMPLE_URL|https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_commit/components/ktserve/experiments/cli/run/TypedApp.kt|" release-notes.md
           printf '\n[Source commit](https://github.com/%s/tree/%s/components/ktserve/experiments/cli)\n' \
