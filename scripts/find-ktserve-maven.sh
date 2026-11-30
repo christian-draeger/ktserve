@@ -4,7 +4,7 @@ set -euo pipefail
 version="${1:?Provide the version from the release tag}"
 workflow='.github/workflows/ktserve-maven.yml'
 repo="repos/$GITHUB_REPOSITORY"
-artifact_name="ktserve-maven-$version"
+artifact_name="ktserve-extension-preview-$version"
 wait_until=$((SECONDS + 15 * 60))
 
 while true; do
@@ -26,10 +26,16 @@ while true; do
           .workflow_run.head_sha == $sha and ((.digest // "") | test("^sha256:[a-f0-9]{64}$")))')"
     [[ -n "$artifact" ]] || continue
 
-    if gh api --method GET "$repo/actions/runs/$run_id/jobs" -f filter=latest | jq -e '
+    if gh api --method GET "$repo/actions/runs/$run_id/jobs" -f filter=latest -F per_page=100 | jq -e '
       [.jobs[] | select(.conclusion == "success") | .name] as $successful |
-      ["Stage Maven artifacts", "Test Linux consumer (x86_64)", "Test Linux consumer (aarch64)"] |
-      all(. as $job | $successful | index($job) != null)' > /dev/null; then
+      [
+        "Stage Maven artifacts",
+        "Test Linux consumer (x86_64)",
+        "Test Linux consumer (aarch64)",
+        "Stage and test the extension preview",
+        "Test the extension preview on Linux (x86_64)",
+        "Test the extension preview on Linux (aarch64)"
+      ] | all(. as $job | $successful | index($job) != null)' > /dev/null; then
       artifact_id="$(jq -er '.id' <<< "$artifact")"
       digest="$(jq -er '.digest | sub("^sha256:"; "")' <<< "$artifact")"
       printf 'run_id=%s\nartifact_id=%s\nartifact_digest=%s\n' "$run_id" "$artifact_id" "$digest" >> "$GITHUB_OUTPUT"

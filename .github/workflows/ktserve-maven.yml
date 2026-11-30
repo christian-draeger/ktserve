@@ -10,6 +10,7 @@ on:
       - 'scripts/*-ktserve-maven.*'
       - 'scripts/ktserve-dependency-inventory.gradle'
       - 'scripts/check-ktserve-maven-dependencies.py'
+      - 'scripts/tests/test_*ktserve_maven.py'
   pull_request:
     paths:
       - 'LICENSE'
@@ -18,6 +19,7 @@ on:
       - 'scripts/*-ktserve-maven.*'
       - 'scripts/ktserve-dependency-inventory.gradle'
       - 'scripts/check-ktserve-maven-dependencies.py'
+      - 'scripts/tests/test_*ktserve_maven.py'
   release:
     types: [published]
   workflow_dispatch:
@@ -58,6 +60,9 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Test the release helpers
+        if: github.event_name == 'pull_request'
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*ktserve_maven.py'
       - name: Resolve the staging version
         id: version
         env:
@@ -88,9 +93,6 @@ jobs:
     timeout-minutes: 25
     env:
       KTSERVE_VERSION: ${{ needs.plan.outputs.version }}
-    outputs:
-      artifact_id: ${{ steps.maven.outputs.artifact-id }}
-      artifact_digest: ${{ steps.maven.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -155,7 +157,6 @@ jobs:
             cp "$native/build/bin/native/releaseExecutable/hello.kexe" "$RUNNER_TEMP/ktserve-linux-consumers/$arch"
           done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        id: maven
         with:
           name: ktserve-maven-${{ env.KTSERVE_VERSION }}
           path: components/ktserve/build/maven-staging/${{ env.KTSERVE_VERSION }}/
@@ -198,12 +199,14 @@ jobs:
   stage-extensions:
     name: Stage and test the extension preview
     needs: [plan, stage]
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.rehearse_patch && !inputs.verify_published)
     runs-on: macos-15
     timeout-minutes: 45
     env:
       KTSERVE_VERSION: ${{ needs.plan.outputs.version }}
       KTSERVE_CI_GRADLE_COMMAND: ./components/ktserve/gradlew
+    outputs:
+      artifact_id: ${{ steps.maven.outputs.artifact-id }}
+      artifact_digest: ${{ steps.maven.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -217,6 +220,22 @@ jobs:
         with:
           name: ktserve-maven-${{ env.KTSERVE_VERSION }}
           path: components/ktserve/build/maven-staging/${{ env.KTSERVE_VERSION }}/
+      - name: Check resolved extension dependencies
+        id: extension-inventory
+        run: |
+          extensions=components/ktserve/extensions
+          evidence="$RUNNER_TEMP/ktserve-extension-dependency-evidence"
+          mkdir -p "$evidence"
+          bash scripts/ci-gradle.sh -p "$extensions" "-Pktserve.version=$KTSERVE_VERSION" \
+            -I "$PWD/scripts/ktserve-dependency-inventory.gradle" \
+            "-Pktserve.dependencyInventory=$evidence/inventory.json" :writeKtServeDependencyInventory
+          python3 scripts/check-ktserve-maven-dependencies.py "$evidence/inventory.json" "$evidence/osv.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: ${{ !cancelled() && steps.extension-inventory.outcome != 'skipped' }}
+        with:
+          name: ktserve-extension-dependency-evidence
+          path: ${{ runner.temp }}/ktserve-extension-dependency-evidence/
+          if-no-files-found: warn
       - name: Stage the official extensions beside the core
         run: |
           project=components/ktserve
@@ -257,6 +276,7 @@ jobs:
           path: ${{ runner.temp }}/extension-consumers/
           if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        id: maven
         with:
           name: ktserve-extension-preview-${{ env.KTSERVE_VERSION }}
           path: components/ktserve/build/maven-staging/${{ env.KTSERVE_VERSION }}/
@@ -314,9 +334,12 @@ jobs:
       ${{ !cancelled() && github.event_name == 'release' &&
       github.repository_id == '1468028252' && github.repository_owner == 'christian-draeger' &&
       needs.plan.result == 'success' &&
-      ((needs.plan.outputs.artifact_id != '' && needs.stage.result == 'skipped' && needs.linux-consumer.result == 'skipped') ||
-       (needs.stage.result == 'success' && needs.linux-consumer.result == 'success')) }}
-    needs: [plan, stage, linux-consumer]
+      ((needs.plan.outputs.artifact_id != '' && needs.stage.result == 'skipped' &&
+        needs.linux-consumer.result == 'skipped' && needs.stage-extensions.result == 'skipped' &&
+        needs.linux-extension-consumer.result == 'skipped') ||
+       (needs.stage.result == 'success' && needs.linux-consumer.result == 'success' &&
+        needs.stage-extensions.result == 'success' && needs.linux-extension-consumer.result == 'success')) }}
+    needs: [plan, stage, linux-consumer, stage-extensions, linux-extension-consumer]
     environment: maven-central
     permissions:
       actions: read
@@ -335,8 +358,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           STAGE_RUN_ID: ${{ needs.plan.outputs.stage_run_id || github.run_id }}
-          ARTIFACT_ID: ${{ needs.plan.outputs.artifact_id || needs.stage.outputs.artifact_id }}
-          ARTIFACT_DIGEST: ${{ needs.plan.outputs.artifact_digest || needs.stage.outputs.artifact_digest }}
+          ARTIFACT_ID: ${{ needs.plan.outputs.artifact_id || needs.stage-extensions.outputs.artifact_id }}
+          ARTIFACT_DIGEST: ${{ needs.plan.outputs.artifact_digest || needs.stage-extensions.outputs.artifact_digest }}
         run: |
           set -euo pipefail
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
@@ -365,7 +388,7 @@ jobs:
           fi
           unset SIGNING_IN_MEMORY_KEY
           python3 scripts/package-ktserve-maven.py "$RUNNER_TEMP/ktserve-maven-staged" "$RELEASE_VERSION" \
-            "$SIGNING_IN_MEMORY_KEY_ID!" "$RUNNER_TEMP/ktserve-central.zip"
+            "$SIGNING_IN_MEMORY_KEY_ID!" "$RUNNER_TEMP/ktserve-central.zip" --include-extensions
       - name: Submit the Central deployment for automatic publication
         id: submit
         env:
@@ -401,21 +424,28 @@ jobs:
       ${{ !cancelled() && needs.plan.result == 'success' &&
       (needs.verify-deployment.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.verify_published)) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_SOURCE: ${{ github.event_name == 'workflow_dispatch' && 'released-source/' || '' }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Check metadata, binaries and signatures on Central
-        run: bash scripts/publish-ktserve-maven.sh public "$RELEASE_VERSION"
       - name: Check out the published version's consumer example
         if: github.event_name == 'workflow_dispatch' && inputs.verify_published
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: refs/tags/v${{ env.RELEASE_VERSION }}
+          path: released-source
           persist-credentials: false
+      - name: Check metadata, binaries and signatures on Central
+        run: |
+          options=()
+          if [[ "$GITHUB_EVENT_NAME" == release || -f "${RELEASE_SOURCE}components/ktserve/examples/extensions/smoke.py" ]]; then
+            options+=(--include-extensions)
+          fi
+          bash scripts/publish-ktserve-maven.sh public "$RELEASE_VERSION" "${options[@]}"
       - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
         with:
           distribution: temurin
@@ -423,9 +453,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Run a JVM consumer resolved only from Maven Central
         run: |
-          project=components/ktserve
+          project="${RELEASE_SOURCE}components/ktserve"
+          options=("-Pktserve.version=$RELEASE_VERSION" -Pktserve.publicRepository=true)
+          example="$project/examples/extensions"
+          if [[ "$GITHUB_EVENT_NAME" == release || -f "$example/smoke.py" ]]; then
+            "$project/gradlew" -p "$example" "${options[@]}" installJvmConsumer
+            python3 "$example/smoke.py" java -cp "$example/build/jvm-consumer/*" codes.draeger.examples.extensions.MainKt
+            exit 0
+          fi
+
           jvm="$project/examples/hello-jvm"
-          "$project/gradlew" -p "$jvm" "-Pktserve.version=$RELEASE_VERSION" -Pktserve.publicRepository=true installDist
+          "$project/gradlew" -p "$jvm" "${options[@]}" installDist
           "$jvm/build/install/ktserve-hello-jvm/bin/ktserve-hello-jvm" 18080 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
