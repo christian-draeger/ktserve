@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { playground, playgroundModes } from "@/lib/playground";
-import { PlaygroundLink, PlaygroundTabs } from "./playground-tabs";
+import { playground } from "@/lib/playground";
+import { PreviewPanel } from "./preview-panel";
 
 export const metadata: Metadata = {
   title: playground.title,
@@ -15,11 +14,7 @@ export default function PlaygroundPage() {
         <h1>{playground.title}</h1>
         <p>{playground.description}</p>
       </header>
-      <Suspense fallback={<div className="flex flex-wrap gap-2">
-        {playgroundModes.map(mode => <PlaygroundLink key={mode.id} mode={mode} />)}
-      </div>}>
-        <PlaygroundTabs />
-      </Suspense>
+      <PreviewPanel />
     </div>
   );
 }

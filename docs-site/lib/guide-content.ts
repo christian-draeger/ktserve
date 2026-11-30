@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { docsHref, type Guide } from "./navigation";
-import { playgroundHref, playgroundModes } from "./playground";
+import { playground } from "./playground";
 
 const sources: Record<Guide["slug"], { file: string; selector: string }> = {
   kotlin: { file: "docs.html", selector: "#standalone" },
@@ -77,9 +77,7 @@ export function getGuideContent(guide: Guide) {
     if (routes[path]) $(anchor).attr("href", routes[path] + hash);
   });
 
-  for (const mode of playgroundModes) {
-    $(`a[href="${mode.url}"]`).attr("href", playgroundHref(mode.id));
-  }
+  $(`a[href="https://ktserve.draeger.codes${playground.href}"]`).attr("href", playground.href);
 
   $(".code-window:has(pre code)").each((_, window) => {
     const block = $(window);

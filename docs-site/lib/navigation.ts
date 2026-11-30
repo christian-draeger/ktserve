@@ -1,4 +1,4 @@
-import { playground, playgroundHref, playgroundModes } from "./playground";
+import { playground } from "./playground";
 
 export const docsHref = "/docs/";
 
@@ -86,11 +86,6 @@ export const guides: readonly Guide[] = [
 export const docSearchItems = [
   { title: "Documentation", href: docsHref, description: "Quickstarts, guides and platform support." },
   playground,
-  ...playgroundModes.map(mode => ({
-    title: mode.title,
-    href: playgroundHref(mode.id),
-    description: mode.description,
-  })),
   ...guides.flatMap((guide) => [
     { title: guide.title, href: guide.href, description: guide.description },
     ...guide.sections.map(({ id, title }) => ({

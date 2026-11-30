@@ -75,8 +75,10 @@ jobs:
             [[ "$path" != */ ]] || expected+="index.html"
             curl -fsS "http://$address$path" | cmp "$expected" -
           done
-          grep -Fq 'href="/docs/playground/?mode=preview"' docs-site/out/docs/kotlin/index.html
-          grep -Fq 'href="https://kotlin-playground.draeger.codes/?mode=preview"' docs-site/out/docs/playground/index.html
+          grep -Fq 'href="/docs/playground/"' docs-site/out/docs/kotlin/index.html
+          grep -Fq 'Sign in with Logto' docs-site/out/docs/playground/index.html
+          grep -Fq 'href="/oauth2/start?rd=%2Fdocs%2Fplayground%2F"' docs-site/out/docs/playground/index.html
+          ! grep -Fq 'role="tablist"' docs-site/out/docs/playground/index.html
           test "$(curl -sS -o /dev/null -w '%{http_code}' "http://$address/oauth2/auth")" = 502
           test "$(curl -sS -o /dev/null -w '%{http_code}' "http://$address/api/preview-compiler/api/example/compiler/run")" = 404
           asset=$(find docs-site/out/_next/static -name '*.js' -print -quit)

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { playgroundHref } from "@/lib/playground";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { playground } from "@/lib/playground";
 
 const draftKey = "ktserve-docs-preview-source";
 const example = `import codes.draeger.ktserve.serve
@@ -14,6 +15,7 @@ fun main() = serve(port = 8080) {
 }
 //sampleEnd`;
 const previewApi = "/api/previews";
+const returnTo = new URLSearchParams({ rd: playground.href }).toString();
 
 type Preview = {
   id: string;
@@ -24,6 +26,13 @@ type Preview = {
 };
 
 type Session = "checking" | "signed-out" | "signed-in" | "unavailable";
+
+function rememberLinkedSource() {
+  const source = new URLSearchParams(location.hash.slice(1)).get("code");
+  if (source === null) return;
+  sessionStorage.setItem(draftKey, source);
+  history.replaceState(history.state, "", location.pathname + location.search);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { ...init, cache: "no-store", redirect: "manual" });
@@ -49,16 +58,14 @@ export function PreviewPanel() {
   const active = preview && ["creating", "starting", "ready", "stopping"].includes(preview.status);
 
   useEffect(() => {
+    if (session !== "signed-in") return;
     const element = host.current;
     if (!element) return;
     const abort = new AbortController();
-    const linkedSource = new URLSearchParams(location.hash.slice(1)).get("code");
-    if (linkedSource !== null) {
-      sessionStorage.setItem(draftKey, linkedSource);
-      history.replaceState(history.state, "", location.pathname + location.search);
-    }
+    let readEditor: (() => string) | undefined;
     const initial = sessionStorage.getItem(draftKey) ?? example;
     setSource(initial);
+    setEditor("loading");
     async function mount(container: HTMLDivElement) {
       const [module, versions] = await Promise.all([
         import("kotlin-playground"),
@@ -80,7 +87,8 @@ export function PreviewPanel() {
         version,
         getInstance(instance) {
           if (abort.signal.aborted) return;
-          getSource.current = () => instance.getCode();
+          readEditor = () => instance.getCode();
+          getSource.current = readEditor;
           setEditor("ready");
         },
       });
@@ -90,11 +98,13 @@ export function PreviewPanel() {
     });
     return () => {
       abort.abort();
+      if (readEditor) sessionStorage.setItem(draftKey, readEditor());
       element.replaceChildren();
     };
-  }, []);
+  }, [session]);
 
   useEffect(() => {
+    rememberLinkedSource();
     const abort = new AbortController();
     async function restore() {
       const response = await fetch("/oauth2/auth", { cache: "no-store", redirect: "manual", signal: abort.signal });
@@ -144,11 +154,6 @@ export function PreviewPanel() {
     return editor === "ready" ? getSource.current() : source;
   }
 
-  function signIn() {
-    sessionStorage.setItem(draftKey, currentSource());
-    location.assign("/oauth2/start?" + new URLSearchParams({ rd: playgroundHref("preview") }));
-  }
-
   async function deploy() {
     setPending(true);
     setError("");
@@ -187,6 +192,24 @@ export function PreviewPanel() {
   if (endpoint) endpoint.hash = "";
   const curl = endpoint ? "curl '" + endpoint.href.replaceAll("'", "'\\''") + "'" : "";
 
+  if (session === "unavailable") {
+    return <p role="status">Preview deployment is temporarily unavailable.</p>;
+  }
+
+  if (session !== "signed-in") {
+    return (
+      <Card className="max-w-lg">
+        <CardHeader>
+          <h2 className="text-lg font-semibold">Sign in to deploy</h2>
+          <CardDescription>Use your Logto account to open the Kotlin editor.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild><a href={"/oauth2/start?" + returnTo} onClick={rememberLinkedSource}>Sign in with Logto</a></Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="grid w-full min-w-0 gap-3">
       <div ref={host} className="preview-editor min-w-0 rounded-md border" hidden={editor === "plain"} />
@@ -195,20 +218,18 @@ export function PreviewPanel() {
         <label className="grid gap-2">
           Kotlin source
           <textarea className="min-h-52 rounded-md border bg-background p-3 font-mono" value={source}
-            onChange={event => setSource(event.target.value)} spellCheck={false} />
+            onChange={event => {
+              setSource(event.target.value);
+              sessionStorage.setItem(draftKey, event.target.value);
+            }} spellCheck={false} />
           <span className="text-sm text-muted-foreground">Autocomplete is temporarily unavailable.</span>
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        {session === "signed-out" && <Button disabled={editor === "loading"} onClick={signIn}>Sign in to deploy</Button>}
-        {session === "signed-in" && (
-          <>
-            <Button disabled={pending || !!active || editor === "loading"} onClick={deploy}>Deploy preview</Button>
-            {active && <Button variant="outline" disabled={pending} onClick={stop}>Stop preview</Button>}
-            <Button asChild variant="ghost"><a href={"/oauth2/sign_out?" + new URLSearchParams({ rd: playgroundHref("preview") })}>Sign out</a></Button>
-          </>
-        )}
-        {session === "unavailable" && <p role="status">Preview deployment is temporarily unavailable.</p>}
+        <Button disabled={pending || !!active || editor === "loading"} onClick={deploy}>Deploy preview</Button>
+        {active && <Button variant="outline" disabled={pending} onClick={stop}>Stop preview</Button>}
+        <Button asChild variant="ghost"><a href={"/oauth2/sign_out?" + returnTo}
+          onClick={() => sessionStorage.setItem(draftKey, currentSource())}>Sign out</a></Button>
       </div>
       {active && !endpoint && <p role="status">Starting your preview…</p>}
       {preview?.status === "failed" && <p role="status">The preview exited. Check the logs for details.</p>}

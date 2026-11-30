@@ -39,7 +39,7 @@ export default function Home() {
             <p className="hero-description">Build HTTP services with a compact Kotlin routing API. Run ktServe on its own or use it with Ktor and Spring Boot WebFlux.</p>
             <div className="hero-actions">
               <Button asChild size="lg"><Link href="/docs/kotlin/"><BookOpen aria-hidden="true" /> Get started</Link></Button>
-              <Button asChild size="lg" variant="outline"><Link href={playground.href}><Play aria-hidden="true" /> Try Playground</Link></Button>
+              <Button asChild size="lg" variant="outline"><Link href={playground.href}><Play aria-hidden="true" /> Try Live Preview</Link></Button>
             </div>
           </div>
           <HeroConsole />

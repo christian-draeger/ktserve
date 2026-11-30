@@ -10,9 +10,9 @@ npm run dev
 
 Open <http://localhost:3000>. For a production export, run `npm run build` in `docs-site`. Set `DOCS_BENCHMARK_CHECKOUT` to the absolute path of a `benchmark-data` checkout to include archived CI runs.
 
-## Kotlin Playground
+## Live Preview
 
-Open `/docs/playground/` for the Kotlin/JVM editor, the predefined Kotlin/Native examples, or **Live preview**. The in-page preview editor uses the hosted Kotlin compiler for autocomplete and diagnostics. After signing in with Logto, readers can deploy and stop a temporary HTTPS endpoint from that tab.
+Open `/docs/playground/` and sign in with Logto to edit Kotlin and deploy a temporary HTTPS endpoint. The editor uses the hosted Kotlin compiler for autocomplete and diagnostics.
 
 The Docker image proxies compiler requests and forwards `/oauth2/` and `/api/previews` to `PREVIEW_AUTH_UPSTREAM`. Set this environment variable to the private OAuth2 Proxy address, including its port and with no trailing slash. The preview deployment must register the public docs origin plus `/oauth2/callback` in Logto and use that origin for OAuth2 Proxy's redirect and the controller's CSRF check. Terminate public HTTPS at the ingress and forward the original scheme and host.
 
