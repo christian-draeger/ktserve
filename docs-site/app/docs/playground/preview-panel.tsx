@@ -7,8 +7,7 @@ import { mountKotlinEditor } from "@/lib/kotlin-editor";
 import { playground } from "@/lib/playground";
 
 const draftKey = "ktserve-docs-preview-source";
-const example = `import codes.draeger.ktserve.serve
-import codes.draeger.ktserve.text
+const example = `import codes.draeger.ktserve.*
 
 //sampleStart
 fun main() = serve(port = 8080) {
