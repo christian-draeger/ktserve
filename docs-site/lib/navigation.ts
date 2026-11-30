@@ -50,6 +50,7 @@ export const guides: readonly Guide[] = [
       { id: "bearer", title: "Bearer" },
       { id: "validation", title: "Validation" },
       { id: "openapi", title: "OpenAPI" },
+      { id: "swagger-ui", title: "Swagger UI" },
       { id: "access-log", title: "Access logging" },
       { id: "opentelemetry", title: "OpenTelemetry" },
     ],

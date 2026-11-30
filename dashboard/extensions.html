@@ -29,7 +29,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><i aria-hidden="true"></i> ktServe extensions</p>
           <h1 id="extensions-title">Build your server.<br><em>Choose its modules.</em></h1>
-          <p class="hero-description">Start with the standalone HTTP server. Add only the modules your service uses, then activate each one in your Kotlin code. Version <code>0.5.0-preview.1</code> is available on Maven Central.</p>
+          <p class="hero-description">Start with the standalone HTTP server. Add only the modules your service uses, then activate each one in your Kotlin code. Version <code>0.5.0-preview.2</code> is available on Maven Central.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#setup">Install from Maven Central</a>
             <a class="button button-secondary" href="#catalog">Browse extensions</a>
@@ -61,12 +61,12 @@
             <pre tabindex="0" aria-label="Install ktServe, Validation and OpenAPI from Maven Central"><code>repositories { mavenCentral() }
 
 dependencies {
-    implementation(<span class="code-string">"codes.draeger:ktserve:0.5.0-preview.1"</span>)
-    implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.1"</span>)
-    implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.1"</span>)
+    implementation(<span class="code-string">"codes.draeger:ktserve:0.5.0-preview.2"</span>)
+    implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.2"</span>)
+    implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.2"</span>)
 }</code></pre>
           </div>
-          <a class="text-link" href="https://central.sonatype.com/artifact/codes.draeger/ktserve/0.5.0-preview.1">View the release on Maven Central <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://central.sonatype.com/artifact/codes.draeger/ktserve/0.5.0-preview.2">View the release on Maven Central <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
@@ -78,7 +78,7 @@ dependencies {
           <a href="#cors"><strong>CORS</strong><span>Let trusted browser origins call your API.</span></a>
           <a href="#bearer"><strong>Bearer</strong><span>Read credentials from Authorization headers.</span></a>
           <a href="#validation"><strong>Validation</strong><span>Reject invalid input before it reaches a handler.</span></a>
-          <a href="#openapi"><strong>OpenAPI</strong><span>Generate an API contract from typed routes.</span></a>
+          <a href="#openapi"><strong>OpenAPI</strong><span>Generate an API contract from typed routes and browse it with Swagger UI.</span></a>
           <a href="#access-log"><strong>Access logging</strong><span>Record completed HTTP exchanges.</span></a>
           <a href="#opentelemetry"><strong>OpenTelemetry</strong><span>Trace requests and see where they slow down.</span></a>
         </nav>
@@ -97,7 +97,7 @@ dependencies {
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="CORS Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-cors:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="CORS Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-cors:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Allow a frontend origin</div>
@@ -127,7 +127,7 @@ dependencies {
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Bearer Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-bearer:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Bearer Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-bearer:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Verify a token in your app</div>
@@ -166,7 +166,7 @@ dependencies {
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Validation Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Validation Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Validate a typed request</div>
@@ -204,7 +204,7 @@ data class CreateUser(val name: String) {
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="OpenAPI Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="OpenAPI Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Expose the generated contract</div>
@@ -227,6 +227,34 @@ data class User(val id: Int, val name: String)
         </div>
       </article>
 
+      <article id="swagger-ui" class="extension-guide extension-layout" aria-labelledby="swagger-ui-title">
+        <div class="extension-guide-info">
+          <h2 id="swagger-ui-title">Swagger UI</h2>
+          <p>With the OpenAPI dependency installed, call <code>swaggerUi()</code> inside <code>openApi { … }</code>. Start the app and open <code>http://127.0.0.1:8080/swagger/</code> to browse and try the documented endpoints.</p>
+          <p>ktServe serves the bundled UI assets on the same listener. Set <code>ServerLimits.responseBodyBytes</code> to <code>2 * 1024 * 1024</code> to allow the JavaScript bundle.</p>
+          <p>The UI reads <code>/swagger/openapi.json</code> by default. Use <code>serveAt("/openapi.json")</code> to choose the document URL, or <code>swaggerUi(at = "/reference")</code> to change the UI path.</p>
+        </div>
+        <div class="docs-stack">
+          <div class="code-window">
+            <div class="code-window-title">Enable Swagger UI</div>
+            <pre tabindex="0" aria-label="Kotlin example that serves Swagger UI under /swagger/"><code><span class="code-keyword">import</span> codes.draeger.ktserve.*
+<span class="code-keyword">import</span> codes.draeger.ktserve.openapi.*
+
+<span class="code-keyword">fun</span> <span class="code-function">main</span>() = serve(
+    port = <span class="code-value">8080</span>,
+    limits = ServerLimits(responseBodyBytes = <span class="code-value">2 * 1024 * 1024</span>),
+) {
+    install(openApi(title = <span class="code-string">"My API"</span>, version = <span class="code-string">"1.0.0"</span>) {
+        swaggerUi()
+    })
+    api {
+        get(<span class="code-string">"/health"</span>) { <span class="code-string">"ok"</span> }
+    }
+}</code></pre>
+          </div>
+        </div>
+      </article>
+
       <article id="access-log" class="extension-guide extension-layout" aria-labelledby="access-log-title">
         <div class="extension-guide-info">
           <span class="extension-platform">JVM + Native</span>
@@ -238,7 +266,7 @@ data class User(val id: Int, val name: String)
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Access logging Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-access-log:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Access logging Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-access-log:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Log HTTP exchanges to stderr</div>
@@ -264,7 +292,7 @@ data class User(val id: Int, val name: String)
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency · JVM</div>
-            <pre tabindex="0" aria-label="OpenTelemetry Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-opentelemetry:0.5.0-preview.1"</span>)</code></pre>
+            <pre tabindex="0" aria-label="OpenTelemetry Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-opentelemetry:0.5.0-preview.2"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Use your configured telemetry instance</div>
