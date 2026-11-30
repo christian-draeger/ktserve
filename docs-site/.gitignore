@@ -1,0 +1,11 @@
+/node_modules/
+/.next/
+/out/
+/next-env.d.ts
+/*.tsbuildinfo
+/public/assets/
+/public/*.html
+/public/data.js
+/public/app.js
+/public/styles.css
+/public/cli-preview.js

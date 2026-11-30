@@ -53,6 +53,7 @@ ktServe replaces the NativeServe preview identifiers in packages, build coordina
 | `competitors/` | Reference implementations in Rust, Kotlin, Java, C#, Go, JavaScript and Python. |
 | `scripts/` | Shared build, validation, measurement and profiling commands. |
 | `dashboard/` | Product site, documentation and benchmark dashboard published to GitHub Pages. |
+| [`docs-site/`](docs-site/README.md) | Next.js landing page and guides, published as a Docker image to GHCR. |
 | `results/` | Benchmark reports, methodology decisions and tracked local measurements. Hosted raw data is archived on the [`benchmark-data`](https://github.com/christian-draeger/ktserve/tree/benchmark-data/results) branch. |
 
 ## Benchmark dashboard
