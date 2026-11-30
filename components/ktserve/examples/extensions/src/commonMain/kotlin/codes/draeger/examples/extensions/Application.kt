@@ -89,7 +89,8 @@ internal fun runServer(
 ) {
     val port = args.firstOrNull()?.toInt() ?: 8080
     val tasks = TaskStore()
-    serve(port = port, host = "127.0.0.1", limits = ServerLimits(requestBodyBytes = 4096), stopRequested = stopRequested) {
+    val limits = ServerLimits(requestBodyBytes = 4096, responseBodyBytes = 2 * 1024 * 1024)
+    serve(port = port, host = "127.0.0.1", limits = limits, stopRequested = stopRequested) {
         platformExtensions()
         install(cors {
             allowOrigins(BROWSER_ORIGIN)
@@ -101,7 +102,10 @@ internal fun runServer(
         install(bearer())
         install(workspaceAccess)
         install(validation())
-        install(openApi(title = "Taskboard API", version = "1.0") { serveAt("/openapi.json") })
+        install(openApi(title = "Taskboard API", version = "1.0") {
+            serveAt("/openapi.json")
+            swaggerUi()
+        })
 
         get("/health") { text("ok") }
         route("OPTIONS", "/api/tasks") { _, _ -> text("ordinary OPTIONS") }

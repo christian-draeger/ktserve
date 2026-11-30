@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import time
+from urllib.parse import urljoin
 
 
 def smoke(command):
@@ -89,6 +90,23 @@ def smoke(command):
         schema = json.loads(body)["paths"]["/api/tasks"]["post"]["requestBody"]["content"]["application/json"]["schema"]
         assert any(branch.get("properties", {}).get("title", {}).get("minLength") == 3
                    for branch in schema.get("allOf", [schema])), schema
+
+        status, _, _ = request("GET", "/docs/")
+        assert status == 404
+        status, headers, _ = request("GET", "/swagger")
+        assert status == 308 and urljoin("/swagger", headers["Location"]) == "/swagger/"
+        status, headers, body = request("GET", "/swagger/")
+        assert status == 200 and headers["Content-Type"].startswith("text/html")
+        assert b"./swagger-ui-bundle.js" in body and b"./swagger-ui.css" in body
+        status, headers, body = request("GET", "/swagger/swagger-ui.css")
+        assert status == 200 and headers["Content-Type"].startswith("text/css") and body
+        status, headers, body = request("GET", "/swagger/swagger-ui-bundle.js")
+        assert status == 200 and headers["Content-Type"].startswith("text/javascript")
+        assert len(body) == int(headers["Content-Length"]) and b"SwaggerUIBundle" in body
+        status, _, body = request("GET", "/swagger/swagger-ui-bundle.js", {"If-None-Match": headers["ETag"]})
+        assert (status, body) == (304, b"")
+        status, _, body = request("GET", "/swagger/swagger-initializer.js")
+        assert status == 200 and b"openapi.json" in body and b"validatorUrl: null" in body
     finally:
         client.close()
         server.terminate()

@@ -80,11 +80,24 @@ jobs:
         env:
           KTSERVE_CI_GRADLE_COMMAND: ./components/ktserve/gradlew
         run: |
+          set -o pipefail
           cli=components/ktserve/experiments/cli
           bash scripts/ci-gradle.sh -p "$cli/static" linkReleaseExecutableNative
           binary="$cli/static/build/bin/native/releaseExecutable/ktserve.kexe"
           python3 "$cli/static/smoke.py" "$binary"
           python3 "$cli/static/stdin_smoke.py" "$binary"
+          typed_log="$(mktemp)"
+          trap 'rm -f "$typed_log"' EXIT
+          if python3 "$cli/run/typed_smoke.py" "$binary" 2>&1 | tee "$typed_log"; then
+            exit 0
+          fi
+          grep -Fq 'Received status code 429 from server' "$typed_log" || exit 1
+          echo 'Maven Central rate limited the Gradle build launched by ktServe. Retrying with its Google Cloud mirror.'
+          gradle_init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$gradle_init"
+          mirror_init="$(mktemp "$gradle_init/ktserve-central-mirror.XXXXXX.gradle")"
+          trap 'rm -f "$typed_log" "$mirror_init"' EXIT
+          cp scripts/ci-maven-central-mirror.gradle "$mirror_init"
           python3 "$cli/run/typed_smoke.py" "$binary"
 
   x86_smoke:

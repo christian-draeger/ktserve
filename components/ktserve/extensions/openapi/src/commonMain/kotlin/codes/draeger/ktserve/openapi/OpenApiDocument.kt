@@ -12,10 +12,11 @@ import kotlinx.serialization.json.put
 
 private val openApiMethods = setOf("GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE")
 
-/** Configures the document and describes or overrides individual operations. */
+/** Configures the document and its optional endpoints, and describes individual operations. */
 @KtServeExtensionDsl
 class OpenApiConfiguration internal constructor() {
     private var endpoint: String? = null
+    private var swaggerUiPath: String? = null
     private var consumer: ((String) -> Unit)? = null
     private val operations = linkedMapOf<Pair<String, String>, OpenApiOperation>()
 
@@ -24,6 +25,22 @@ class OpenApiConfiguration internal constructor() {
         check(endpoint == null) { "The OpenAPI endpoint is already configured" }
         requireOpenApiPath(path, allowParameters = false)
         endpoint = path
+    }
+
+    /**
+     * Serve the bundled Swagger UI at [at]. Unless [serveAt] is set, the UI serves the
+     * document as `openapi.json` in the same directory. Allow 2 MiB in the server's
+     * response body limit for the bundled JavaScript.
+     */
+    fun swaggerUi(at: String = "/swagger") {
+        check(swaggerUiPath == null) { "Swagger UI is already configured" }
+        val mount = at.removeSuffix("/")
+        require(at.startsWith('/') && (mount.isEmpty() || mount.drop(1).split('/').all { segment ->
+            segment.isNotEmpty() && segment != "." && segment != ".." && segment.all { char ->
+                char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~"
+            }
+        })) { "Expected a literal Swagger UI URL path with unreserved characters: $at" }
+        swaggerUiPath = mount
     }
 
     /** Receive the generated JSON at server startup, for example to write it to a file. */
@@ -48,7 +65,8 @@ class OpenApiConfiguration internal constructor() {
             val (method, path) = key
             builder.prepare(method, path)
         }
-        return OpenApiDescription(title, version, descriptions, endpoint, consumer)
+        val documentPath = endpoint ?: swaggerUiPath?.let { "$it/openapi.json" }
+        return OpenApiDescription(title, version, descriptions, documentPath, swaggerUiPath, consumer)
     }
 }
 
@@ -142,6 +160,7 @@ internal class OpenApiDescription(
     private val version: String,
     private val operations: List<OperationDescription>,
     val endpoint: String?,
+    val swaggerUiPath: String?,
     val consumer: ((String) -> Unit)?,
 ) {
     fun render(routes: List<RegisteredRoute>): String {

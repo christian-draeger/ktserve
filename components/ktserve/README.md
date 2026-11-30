@@ -224,6 +224,8 @@ A static GET accepts one closed, open-ended, or suffix byte range. A satisfiable
 
 The JVM loader requires the default filesystem provider to implement `SecureDirectoryStream`. The [CLI experiment](experiments/cli/README.md#serve-a-directory) calls the same API on Kotlin/Native.
 
+An extension can call `staticFile(path, contents)` in its startup hook to serve embedded assets through the same response path. ktServe snapshots the supplied bytes, determines the content type from the filename and enforces the server response size limit.
+
 `serve { }` starts with an empty route table. The bundled benchmark application registers `/health`, `/json`, and `/users/{id}` explicitly. [Benchmark routes](src/nativeShared/kotlin/codes/draeger/ktserve/example/Example.kt)
 
 ## Standalone REST routes

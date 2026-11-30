@@ -12,6 +12,15 @@ private const val MAX_DEPTH = 16
  */
 fun Routes.staticFiles(directory: String, at: String = "/") = staticFiles(directory, at, cacheControl = null)
 
+/**
+ * Register an in-memory static file on a literal extension endpoint. The snapshot owns a copy of
+ * [contents]. The filename in [path] determines its content type. [ServerLimits.responseBodyBytes] applies.
+ */
+fun ExtensionStartup.staticFile(path: String, contents: ByteArray) {
+    val file = StaticFile(path, contentType(path.substringAfterLast('/')), contents.copyOf(), cachePolicy = null)
+    get(path, file::response)
+}
+
 /** Serve a static directory with a [cacheControl] policy for its representations. */
 fun Routes.staticFiles(directory: String, at: String = "/", cacheControl: String?) {
     require(directory.isNotEmpty() && '\u0000' !in directory) { "Expected a static directory path" }

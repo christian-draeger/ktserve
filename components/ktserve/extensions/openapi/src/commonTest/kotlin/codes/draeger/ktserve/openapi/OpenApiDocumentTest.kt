@@ -52,6 +52,7 @@ class OpenApiDocumentTest {
         }.prepare("User API", "2026-11")
 
         assertNull(description.endpoint)
+        assertNull(description.swaggerUiPath)
         val document = Json.parseToJsonElement(description.render(listOf(
             RegisteredRoute("GET", "/internal", emptyList()),
             RegisteredRoute("PUT", "/users/{id}", listOf("id")),
@@ -79,6 +80,37 @@ class OpenApiDocumentTest {
         assertEquals(JsonPrimitive(true), body["required"])
         assertEquals(user, body.obj("content").obj("application/json")["schema"])
         assertNull(users.obj("put").obj("responses").obj("204")["content"])
+    }
+
+    @Test
+    fun swaggerUiDefaultsToServingTheDocumentAtItsMount() {
+        val default = document { swaggerUi() }
+        assertEquals("/swagger", default.swaggerUiPath)
+        assertEquals("/swagger/openapi.json", default.endpoint)
+
+        val automatic = document { swaggerUi("/reference/api/") }
+        assertEquals("/reference/api", automatic.swaggerUiPath)
+        assertEquals("/reference/api/openapi.json", automatic.endpoint)
+
+        val explicit = document {
+            swaggerUi("/")
+            serveAt("/schema.json")
+        }
+        assertEquals("", explicit.swaggerUiPath)
+        assertEquals("/schema.json", explicit.endpoint)
+    }
+
+    @Test
+    fun swaggerUiRejectsAmbiguousMountPathsAndRepeatedConfiguration() {
+        for (path in listOf("", "docs", "//docs", "/docs//", "/docs/../api", "/docs/{name}", "/docs?name")) {
+            assertFailsWith<IllegalArgumentException>(path) { document { swaggerUi(path) } }
+        }
+        assertFailsWith<IllegalStateException> {
+            document {
+                swaggerUi()
+                swaggerUi("/reference")
+            }
+        }
     }
 
     @Test

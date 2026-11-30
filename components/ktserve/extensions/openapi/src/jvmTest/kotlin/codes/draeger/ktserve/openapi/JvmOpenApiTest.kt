@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -150,8 +151,42 @@ class JvmOpenApiTest {
             })
         }) { port ->
             assertEquals(404, request(port, "/openapi.json").statusCode())
+            assertEquals(404, request(port, "/swagger/").statusCode())
             val document = Json.parseToJsonElement(documents.single()).jsonObject
             assertEquals(setOf("/health"), document.getValue("paths").jsonObject.keys)
+        }
+    }
+
+    @Test
+    fun swaggerUiServesItsOwnDocumentAndLeavesUiRoutesOutOfTheSpec() {
+        withServer({
+            install(openApi("Health", "1.0") { swaggerUi("/reference/api") })
+            api { get("/health") { "ok" } }
+        }) { port ->
+            val redirect = request(port, "/reference/api")
+            assertEquals(308, redirect.statusCode())
+            assertEquals("api/", redirect.headers().firstValue("Location").orElseThrow())
+            val page = request(port, "/reference/api/")
+            assertEquals(200, page.statusCode())
+            assertTrue(page.body().contains("./swagger-ui-bundle.js"))
+            val initializer = request(port, "/reference/api/swagger-initializer.js")
+            assertEquals(200, initializer.statusCode())
+            val documentUrl = assertNotNull(Regex("url: \"([^\"]+)\"").find(initializer.body())).groupValues[1]
+            assertEquals("/reference/api/openapi.json", URI("/reference/api/").resolve(documentUrl).path)
+
+            val document = request(port, "/reference/api/openapi.json")
+            assertEquals(200, document.statusCode())
+            val paths = Json.parseToJsonElement(document.body()).jsonObject.getValue("paths").jsonObject
+            assertEquals(setOf("/health"), paths.keys)
+            assertEquals(404, request(port, "/openapi.json").statusCode())
+        }
+    }
+
+    @Test
+    fun failsBeforeListeningWhenAnAssetCollidesWithAnApplicationRoute() {
+        assertRejectedBeforeListen("/swagger/swagger-ui.css") {
+            install(openApi("Health", "1.0") { swaggerUi() })
+            get("/swagger/swagger-ui.css") { text("existing") }
         }
     }
 
