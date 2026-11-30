@@ -67,7 +67,7 @@ jobs:
           trap 'docker stop "$container" >/dev/null' EXIT
           address=$(docker port "$container" 8080/tcp)
           test "$(docker exec "$container" id -u)" -ne 0
-          curl -fsS --retry 10 --retry-connrefused --retry-max-time 20 "http://$address/" > /dev/null
+          curl -fsS --retry 10 --retry-all-errors --retry-max-time 25 --retry-delay 1 --max-time 4 "http://$address/" > /dev/null
           for path in / /docs/ /docs/{kotlin,cli,extensions,integrations,deployment,architecture,playground}/ \
             /{docs,extensions,architecture,benchmarks}.html /{app,data,legacy-redirect}.js \
             /styles.css /assets/chart.umd.min.js; do
