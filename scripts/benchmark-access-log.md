@@ -17,13 +17,15 @@ For a same-host diagnostic, omit `LOAD_SSH`, use `--local`, and supply disjoint 
 
 Pass the original release binary as the first argument and the new one via `--compare-binary`. Both run with `--access-log` enabled. Use `--compare-toolchain` for separate build provenance, or put both binaries' revisions and toolchain settings in the file passed to `--toolchain`.
 
+Build the legacy CLI from `cb0248c2bb6daa02d22bee1d2648861a1430663f` (CLI preview 0.1.6) and the new CLI from the exact release candidate. Build both with `./components/ktserve/gradlew -p components/ktserve/experiments/cli/static linkReleaseExecutableNative` and the same toolchain and target.
+
 ```sh
 LOAD_SSH=bench-load python3 scripts/benchmark-access-log.py \
   ./ktserve-legacy results/access-log-implementation-comparison \
   --compare-binary ./ktserve-extension \
   --toolchain ./legacy-toolchain.txt --compare-toolchain ./extension-toolchain.txt \
   --bind 192.0.2.10 --server-cpus 2,3 --load-cpus 2,3 --log-dir /var/tmp \
-  --rates 4000 12000 24000 --repeats 3 --warmup 5 --duration 15
+  --rates 4000 12000 24000 --repeats 5 --warmup 5 --duration 15
 ```
 
 The trial data identifies the binaries as `legacy-on` and `extension-on` and records both SHA-256 hashes and build provenance. With no comparison binary, the harness runs the original logging-on/off experiment using a single binary.

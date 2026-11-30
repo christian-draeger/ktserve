@@ -25,6 +25,14 @@ They measure instrumentation, span creation and local batching. Collector traffi
 and collector memory require a separate trial. The comparison uses one build per
 runtime. It measures runtime activation with the same distribution on both sides.
 
+## Rehearse on GitHub Actions
+
+Run **ktServe extension benchmark diagnostic (shared runner)**. It exercises the
+Native core before/after pair, the Native and JVM extension modes, and the two CLI
+loggers at a low fixed rate. The server and load generator use disjoint CPU masks
+on one shared VM. The run retains raw logs to help debug the harness. The release
+comparison requires the separate hosts below and rates calibrated on those hosts.
+
 ## Run on separate Linux machines
 
 Use JDK 21 for the JVM build. Build the Native release on a supported Kotlin/Native
@@ -53,6 +61,28 @@ rotates case order between repeats. For a wiring check, unset `LOAD_SSH` and pas
 `--local` with disjoint CPU masks and low fixed rates. Those runs are recorded as
 same-host diagnostics.
 
+### Measure the Native core with zero extensions
+
+Build the standalone ktServe release executable at the reference commit
+`0adfa9bf1d9dab2d84344eb82fb7512d63e43697` and at the exact candidate commit.
+Use the same build command, JDK, Kotlin/Native version and target for both.
+Run `./components/ktserve/gradlew -p components/ktserve linkReleaseExecutableNative`
+from each checkout and copy the binaries to separate paths. Record both commits,
+toolchains and build commands in the file given to `--toolchain`.
+
+```sh
+LOAD_SSH=bench-load python3 scripts/benchmark-extensions.py native \
+  /path/to/candidate/ktserve.kexe results/extensions-core \
+  --core-reference /path/to/reference/ktserve.kexe --toolchain core-toolchains.txt \
+  --bind 192.0.2.10 --server-cpus 2,3 --load-cpus 2,3
+```
+
+The pair runs the same `GET /json` handler with one epoll worker and handoff
+disabled. The readiness check requires identical HTTP status, content type and JSON
+bytes. The `core-after` deltas compare against `core-before` in each repetition.
+This covers the net change between the two commits. The separate Taskboard POST
+matrix isolates the cost of installing extensions within the candidate.
+
 ## Read the output
 
 - `environment.json` records Git, build artifact hashes, toolchain, both hosts,
@@ -62,7 +92,8 @@ same-host diagnostics.
   RSS. The peak covers startup, warm-up and timed load. CPU for access-log modes
   includes the wait for the file writer to settle. Logging rows also show expected
   and written records and the drops reported in the log.
-- `summary.json` gives median, min and max and median paired deltas from `none`.
+- `summary.json` gives median, min and max and median paired deltas from `none`
+  for the Taskboard modes or `core-before` for the zero-extension comparison.
   Only runs with valid offered load, successful responses and load-generator CPU
   headroom contribute. Logging runs also require complete delivery. Raw Vegeta data,
   reports and server logs remain alongside it.

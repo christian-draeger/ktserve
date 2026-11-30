@@ -28,6 +28,9 @@ spec.loader.exec_module(fixed)
 
 MODES = ("none", "noop", "bearer", "cors", "validation", "openapi", "access-log", "all")
 JVM_MODES = ("otel-unsampled", "otel-sampled")
+CORE_MODES = ("core-before", "core-after")
+CORE_ENDPOINT = "/json"
+CORE_BODY = b'{"id":42,"name":"benchmark-user","active":true}'
 ENDPOINT = "/api/tasks/preview"
 BODY = b'{"title":"Review design"}'
 HEADERS = {"Content-Type": "application/json", "Authorization": "Bearer taskboard-demo",
@@ -39,17 +42,20 @@ MEASUREMENTS = ("startup_to_response_ms", "ready_rss_kib", "peak_rss_kib", "comp
                 "p95_us", "p99_us", "cpu_seconds_per_million")
 
 
-def ready(server, host, port, mode):
+def ready(server, host, port, mode, is_core):
     deadline = time.monotonic() + 10
     while server.poll() is None and time.monotonic() < deadline:
         connection = HTTPConnection(host, port, timeout=1)
         try:
-            connection.request("POST", ENDPOINT, body=BODY, headers=HEADERS)
+            if is_core:
+                connection.request("GET", CORE_ENDPOINT)
+            else:
+                connection.request("POST", ENDPOINT, body=BODY, headers=HEADERS)
             response = connection.getresponse()
             expected_origin = HEADERS["Origin"] if mode in ("cors", "all") else None
             if (response.status, response.version, response.read(), response.getheader("Content-Type"),
                     response.getheader("Access-Control-Allow-Origin")) != (
-                        200, 11, BODY, "application/json", expected_origin):
+                        200, 11, CORE_BODY if is_core else BODY, "application/json", expected_origin):
                 raise RuntimeError(f"Unexpected benchmark response for {mode}")
             return
         except ConnectionRefusedError:
@@ -64,24 +70,32 @@ def trial(args, command, rate, repeat, mode, remote):
     with socket.socket() as reservation:
         reservation.bind((str(args.bind), 0))
         port = reservation.getsockname()[1]
-    url = f"http://{args.bind}:{port}{ENDPOINT}"
+    is_core = mode in CORE_MODES
+    endpoint = CORE_ENDPOINT if is_core else ENDPOINT
+    request = None if is_core else REQUEST
+    url = f"http://{args.bind}:{port}{endpoint}"
     environment = {**os.environ, "KTSERVE_WORKERS": "1", "KTSERVE_ADAPTIVE_WORKERS": "0",
                    "KTSERVE_ADAPTIVE_HANDOFF": "0", "KTSERVE_EPOLL_TCP_NODELAY": "on"}
+    if is_core:
+        environment.update(BIND_HOST=str(args.bind), PORT=str(port), BENCHMARK_SUITE="core",
+                           KTSERVE_BENCHMARK_OBSERVE="0", KTSERVE_WORKER_DIAGNOSTICS="0")
+    else:
+        command = [*command, "--benchmark", str(args.bind), str(port), mode]
     log = prefix.with_suffix(".stderr.log")
     with prefix.with_suffix(".server.log").open("wb") as stdout, log.open("wb") as stderr:
         started = time.monotonic()
-        server = subprocess.Popen(["taskset", "-c", args.server_cpus, *command, "--benchmark",
-                                   str(args.bind), str(port), mode], env=environment, stdout=stdout, stderr=stderr)
+        server = subprocess.Popen(["taskset", "-c", args.server_cpus, *command],
+                                  env=environment, stdout=stdout, stderr=stderr)
         try:
-            ready(server, str(args.bind), port, mode)
+            ready(server, str(args.bind), port, mode, is_core)
             startup_ms = (time.monotonic() - started) * 1000
             _, _, ready_rss, _ = fixed.metrics(server.pid)
             warmup = fixed.attack(args, rate, args.warmup, url, prefix.with_name(prefix.name + "-warmup"), remote,
-                                  request=REQUEST)
+                                  request=request)
             if mode in ("access-log", "all"):
                 fixed.wait_for_logs(log)
             start, _, _, _ = fixed.metrics(server.pid)
-            load = fixed.attack(args, rate, args.duration, url, prefix, remote, request=REQUEST)
+            load = fixed.attack(args, rate, args.duration, url, prefix, remote, request=request)
             if mode in ("access-log", "all"):
                 fixed.wait_for_logs(log)
             end, peak, rss, _ = fixed.metrics(server.pid)
@@ -116,8 +130,10 @@ def trial(args, command, rate, repeat, mode, remote):
 
 
 def summarize(rows, rates, modes):
+    baseline_mode = "core-before" if "core-before" in modes else "none"
     for rate in rates:
-        baseline = {row["repeat"]: row for row in rows if row["rate"] == rate and row["mode"] == "none" and row["valid"]}
+        baseline = {row["repeat"]: row for row in rows
+                    if row["rate"] == rate and row["mode"] == baseline_mode and row["valid"]}
         for mode in modes:
             valid = [row for row in rows if row["rate"] == rate and row["mode"] == mode and row["valid"]]
             paired = [row for row in valid if row["repeat"] in baseline]
@@ -135,6 +151,8 @@ def main():
     parser.add_argument("artifact", type=lambda path: Path(path).resolve())
     parser.add_argument("output", type=lambda path: Path(path).resolve())
     parser.add_argument("--toolchain", type=Path, required=True, help="Text file with build provenance")
+    parser.add_argument("--core-reference", type=lambda path: Path(path).resolve(),
+                        help="Pair this pre-extension Native core executable with the candidate core executable in artifact")
     parser.add_argument("--bind", type=IPv4Address, default=IPv4Address("127.0.0.1"))
     parser.add_argument("--server-cpus", required=True)
     parser.add_argument("--load-cpus", required=True)
@@ -149,8 +167,17 @@ def main():
     parser.add_argument("--duration", type=int, default=20)
     args = parser.parse_args()
     args.load_ssh = os.environ.get("LOAD_SSH")
-    modes = args.modes or [*MODES, *(JVM_MODES if args.runtime == "jvm" else ())]
-    if "none" not in modes or len(set(modes)) != len(modes) or (args.runtime == "native" and set(modes) & set(JVM_MODES)):
+    if args.core_reference:
+        if args.runtime != "native" or args.modes:
+            parser.error("--core-reference requires two Native core executables and uses the paired core modes")
+        if args.core_reference == args.artifact:
+            parser.error("Use separate Native core executables for the reference and the candidate")
+        modes = CORE_MODES
+    else:
+        modes = args.modes or [*MODES, *(JVM_MODES if args.runtime == "jvm" else ())]
+    if not args.core_reference and (
+            "none" not in modes or len(set(modes)) != len(modes)
+            or (args.runtime == "native" and set(modes) & set(JVM_MODES))):
         parser.error("Use distinct modes including none. OpenTelemetry modes require the JVM")
     if sys.platform != "linux" or min(*args.rates, args.connections, args.repeats, args.warmup, args.duration) < 1:
         parser.error("Run on Linux with positive rates, connection counts and durations")
@@ -169,13 +196,27 @@ def main():
     args.load_threads = min(2, len(load_cpus))
 
     if args.runtime == "native":
-        artifacts = [args.artifact] if os.access(args.artifact, os.X_OK) and args.artifact.is_file() else []
+        artifacts = [args.artifact]
+        if args.core_reference:
+            artifacts.append(args.core_reference)
+        if any(not artifact.is_file() or not os.access(artifact, os.X_OK) for artifact in artifacts):
+            parser.error("Provide executable Native release binaries")
         command = [str(args.artifact)]
     else:
         artifacts = sorted(args.artifact.glob("*.jar"))
         command = [args.java, "-cp", str(args.artifact / "*"), "codes.draeger.examples.extensions.MainKt"]
     if not artifacts:
-        parser.error("Provide a Native release executable or a JVM distribution containing JARs")
+        parser.error("Provide a JVM distribution containing JARs")
+    commands = {mode: command for mode in modes}
+    workload = {**REQUEST, "endpoint": ENDPOINT, "http": "1.1"}
+    if args.core_reference:
+        commands["core-before"] = [str(args.core_reference)]
+        workload = {"method": "GET", "endpoint": CORE_ENDPOINT, "http": "1.1"}
+        recorded_commands = {"commands": commands}
+    else:
+        recorded_commands = {"command": command}
+    artifact_hashes = {(str(artifact) if args.core_reference else artifact.name):
+                       hashlib.sha256(artifact.read_bytes()).hexdigest() for artifact in artifacts}
     args.output.mkdir(parents=True)
     revision = os.environ.get("KTSERVE_SOURCE_REVISION") or fixed.output("git", "-C", SCRIPTS.parent, "rev-parse", "HEAD")
     source_status = os.environ.get("KTSERVE_SOURCE_STATUS")
@@ -187,9 +228,8 @@ def main():
                     load=fixed.output(*fixed.load_command(args, "uname", "-srm")),
                     load_cpu=fixed.output(*fixed.load_command(args, "lscpu")),
                     load_tool=fixed.output(*fixed.load_command(args, args.vegeta, "-version")),
-                    log_filesystem=fixed.output("stat", "-f", "-c", "%T", args.output), command=command,
-                    artifact_hashes={artifact.name: hashlib.sha256(artifact.read_bytes()).hexdigest() for artifact in artifacts},
-                    workload={**REQUEST, "endpoint": ENDPOINT, "http": "1.1"},
+                    log_filesystem=fixed.output("stat", "-f", "-c", "%T", args.output),
+                    artifact_hashes=artifact_hashes, workload=workload, **recorded_commands,
                     traces={"samplers": {"otel-unsampled": 0, "otel-sampled": 0.1},
                             "exporter": "bounded batch processor (2048) with an in-process discard sink"})
     (args.output / "environment.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n")
@@ -206,7 +246,7 @@ def main():
                 for index, rate in enumerate(args.rates):
                     offset = (repeat - 1 + index) % len(modes)
                     for mode in modes[offset:] + modes[:offset]:
-                        row = trial(args, command, rate, repeat, mode, remote)
+                        row = trial(args, commands[mode], rate, repeat, mode, remote)
                         writer = csv.DictWriter(stream, fieldnames=row)
                         if not rows:
                             writer.writeheader()
