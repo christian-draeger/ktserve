@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { playgroundModes, type PlaygroundMode } from "@/lib/playground";
+import { PreviewPanel } from "./preview-panel";
 
 export function PlaygroundLink({ mode }: { mode: PlaygroundMode }) {
   const isPreview = mode.id === "preview";
@@ -53,7 +54,7 @@ function PlaygroundPanels({ initial }: { initial: PlaygroundMode }) {
               <CardDescription>{mode.description}</CardDescription>
             </CardHeader>
             <CardContent className="grid justify-items-start gap-4 px-3 sm:px-6">
-              <PlaygroundLink mode={mode} />
+              {mode.id === "preview" ? visited.includes(mode.id) && <PreviewPanel /> : <PlaygroundLink mode={mode} />}
               {mode.id !== "preview" && visited.includes(mode.id) && (
                 <iframe
                   title={`${mode.title} editor`}

@@ -3,7 +3,11 @@ LABEL org.opencontainers.image.title="ktServe documentation" \
       org.opencontainers.image.description="ktServe guides, API examples and benchmark dashboard" \
       org.opencontainers.image.licenses="Apache-2.0"
 
-COPY . /usr/share/nginx/html/
+ENV PREVIEW_AUTH_UPSTREAM=http://127.0.0.1:4180 \
+    NGINX_ENVSUBST_FILTER=^PREVIEW_AUTH_UPSTREAM$
+
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY out/ /usr/share/nginx/html/
 
 HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://127.0.0.1:8080/ || exit 1

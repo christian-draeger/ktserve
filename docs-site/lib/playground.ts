@@ -20,7 +20,7 @@ export const playgroundModes = [
   {
     id: "preview",
     title: "Live preview",
-    description: "Edit your Kotlin server in the preview editor. Then choose Live-Preview öffnen and sign in to deploy it and get a temporary URL.",
+    description: "Edit your ktServe server with Kotlin autocomplete. Sign in to deploy it and get a temporary HTTPS URL.",
     url: "https://kotlin-playground.draeger.codes/?mode=preview",
   },
 ] as const;

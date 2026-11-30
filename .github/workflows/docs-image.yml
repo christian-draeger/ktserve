@@ -62,7 +62,7 @@ jobs:
           npm run build
       - name: Verify the site in Docker
         run: |
-          docker build -f docs-site/Dockerfile -t ktserve-docs:smoke docs-site/out
+          docker build -f docs-site/Dockerfile -t ktserve-docs:smoke docs-site
           container=$(docker run -d --rm -p 127.0.0.1::8080 ktserve-docs:smoke)
           trap 'docker stop "$container" >/dev/null' EXIT
           address=$(docker port "$container" 8080/tcp)
@@ -77,6 +77,8 @@ jobs:
           done
           grep -Fq 'href="/docs/playground/?mode=preview"' docs-site/out/docs/kotlin/index.html
           grep -Fq 'href="https://kotlin-playground.draeger.codes/?mode=preview"' docs-site/out/docs/playground/index.html
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "http://$address/oauth2/auth")" = 502
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "http://$address/api/preview-compiler/api/example/compiler/run")" = 404
           asset=$(find docs-site/out/_next/static -name '*.js' -print -quit)
           test -n "$asset"
           curl -fsS "http://$address/${asset#docs-site/out/}" | cmp "$asset" -
@@ -127,7 +129,7 @@ jobs:
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$revision" \
             --metadata-file "$RUNNER_TEMP/docs-image.json" \
-            "${tags[@]}" -f docs-site/Dockerfile docs-site/out
+            "${tags[@]}" -f docs-site/Dockerfile docs-site
 
           digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/docs-image.json")
           docker buildx imagetools inspect --raw "$image@$digest" |
