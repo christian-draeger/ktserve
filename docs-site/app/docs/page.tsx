@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { guides } from "../../lib/navigation";
 
 export const metadata: Metadata = {
@@ -17,9 +18,13 @@ export default function DocsOverview() {
       </header>
       <div className="docs-guide-grid">
         {guides.map(({ href, title, description }) => (
-          <Link className="docs-guide-card" key={href} href={href}>
-            <h2>{title}</h2>
-            <p>{description}</p>
+          <Link className="block rounded-[.8rem]" key={href} href={href}>
+            <Card className="docs-guide-card h-full shadow-none">
+              <CardContent className="p-0">
+                <h2>{title}</h2>
+                <p>{description}</p>
+              </CardContent>
+            </Card>
           </Link>
         ))}
       </div>

@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
   font-family: Geist;
@@ -12,11 +15,20 @@
   --background: #090a12;
   --foreground: #f0effb;
   --card: #131322;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: #1a1729;
   --muted-foreground: #a8a6bf;
   --primary: #c5adff;
   --primary-foreground: #180e2e;
+  --secondary: #2b2241;
+  --secondary-foreground: var(--foreground);
   --accent: #261e3a;
+  --accent-foreground: var(--foreground);
+  --destructive: #c12c4a;
   --border: #2b263e;
+  --input: var(--border);
   --ring: #c5adff;
   --header-height: 66px;
 }
@@ -26,11 +38,20 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
 }
 
@@ -60,7 +81,12 @@
 .github-link:hover { color: var(--foreground); background: var(--accent); }
 .site-footer { border-top: 1px solid var(--border); }
 .footer-inner { min-height: 105px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.search-dialog { animation: dialog-in 180ms ease-out both; }
+.search-dialog[data-state="open"] { animation: dialog-in 180ms ease-out both; }
+[data-slot="dialog-overlay"]:has(+ .search-dialog) { background: #070610bf; backdrop-filter: blur(4px); }
+.search-dialog [data-slot="command-input-wrapper"] { height: 3.5rem; gap: .75rem; padding-inline: 1rem 3.5rem; }
+.search-dialog [data-slot="command-input-wrapper"] svg { color: var(--primary); opacity: 1; }
+.search-dialog [data-slot="dialog-close"] { top: .75rem; right: .75rem; border-radius: .5rem; padding: .5rem; color: var(--muted-foreground); background: transparent; }
+.search-dialog [data-slot="dialog-close"]:hover { background: var(--accent); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
 
 .landing-hero {

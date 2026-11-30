@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { docsHref, guides } from "../../lib/navigation";
+import { playground } from "@/lib/playground";
 
 export function GuideNavigation() {
   const pathname = usePathname();
   const mobile = useRef<HTMLDetailsElement>(null);
-  const links = [{ href: docsHref, title: "Overview" }, ...guides];
+  const links = [{ href: docsHref, title: "Overview" }, ...guides, playground];
   const current = (href: string) => pathname.replace(/\/$/, "") === href.replace(/\/$/, "");
 
   useEffect(() => {

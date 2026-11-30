@@ -68,13 +68,15 @@ jobs:
           address=$(docker port "$container" 8080/tcp)
           test "$(docker exec "$container" id -u)" -ne 0
           curl -fsS --retry 10 --retry-connrefused --retry-max-time 20 "http://$address/" > /dev/null
-          for path in / /docs/ /docs/{kotlin,cli,extensions,integrations,deployment,architecture}/ \
+          for path in / /docs/ /docs/{kotlin,cli,extensions,integrations,deployment,architecture,playground}/ \
             /{docs,extensions,architecture,benchmarks}.html /{app,data,legacy-redirect}.js \
             /styles.css /assets/chart.umd.min.js; do
             expected="docs-site/out${path}"
             [[ "$path" != */ ]] || expected+="index.html"
             curl -fsS "http://$address$path" | cmp "$expected" -
           done
+          grep -Fq 'href="/docs/playground/?mode=preview"' docs-site/out/docs/kotlin/index.html
+          grep -Fq 'href="https://kotlin-playground.draeger.codes/?mode=preview"' docs-site/out/docs/playground/index.html
           asset=$(find docs-site/out/_next/static -name '*.js' -print -quit)
           test -n "$asset"
           curl -fsS "http://$address/${asset#docs-site/out/}" | cmp "$asset" -

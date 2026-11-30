@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Brand, SiteHeader } from "@/components/site-header";
+import { playground } from "@/lib/playground";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const viewport: Viewport = { themeColor: "#090a12", colorScheme: "dark" }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body>
         <Link className="skip-link" href="#main-content">Skip to content</Link>
         <SiteHeader />
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Brand />
             <nav aria-label="Footer navigation">
               <Link href="/docs/">Documentation</Link>
+              <Link href={playground.href}>{playground.title}</Link>
               <a href="/benchmarks.html">Benchmark lab</a>
               <a href="https://github.com/christian-draeger/ktserve">GitHub</a>
             </nav>

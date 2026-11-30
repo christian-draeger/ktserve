@@ -10,6 +10,10 @@ npm run dev
 
 Open <http://localhost:3000>. For a production export, run `npm run build` in `docs-site`. Set `DOCS_BENCHMARK_CHECKOUT` to the absolute path of a `benchmark-data` checkout to include archived CI runs.
 
+## Kotlin Playground
+
+Open `/docs/playground/` for the hosted Kotlin/JVM editor or the predefined Kotlin/Native examples. Select **Live preview** to open the preview editor in a new tab and sign in to deploy a temporary HTTP endpoint. Compilation and deployment run on the hosted playground services.
+
 ## Docker
 
 From the repository root, build and run the exported site.
@@ -25,10 +29,10 @@ Open <http://localhost:8080>. The container serves the site on port 8080 with an
 
 ## GitHub Container Registry
 
-The `ktServe docs image` workflow smoke-tests the container. Docs changes on `main` publish `latest` and `sha-<commit>` for Linux amd64 and arm64. Pushing a docs release tag such as `docs-v0.1.0` publishes that tag and the commit tag. The workflow summary records the image digest.
+The `ktServe docs image` workflow smoke-tests the container. Docs changes on `main` publish `latest` and `sha-<commit>` for Linux amd64 and arm64. Pushing a docs release tag such as `docs-v0.1.1` publishes that tag and the commit tag. The workflow summary records the image digest.
 
 ```sh
-docker run --rm -p 8080:8080 ghcr.io/christian-draeger/ktserve-docs:docs-v0.1.0
+docker run --rm -p 8080:8080 ghcr.io/christian-draeger/ktserve-docs:docs-v0.1.1
 ```
 
 Private packages require a registry login with read access.

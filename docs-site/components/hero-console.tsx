@@ -2,6 +2,8 @@
 
 import { useState, type MouseEvent } from "react";
 import { Check, Code2, Copy, Terminal } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const kotlin = `import codes.draeger.ktserve.*
@@ -10,6 +12,8 @@ fun main() = serve(port = 8080) {
     get("/health") { text("ok") }
 }`;
 const shell = `./ktserve run - <<<'get("/health") { text("ok") }'`;
+
+const exampleTabClass = "h-7 px-2.5 text-xs text-muted-foreground data-[state=active]:bg-accent dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-accent";
 
 export function HeroConsole() {
   const [example, setExample] = useState("kotlin");
@@ -32,15 +36,15 @@ export function HeroConsole() {
 
   return (
     <div className="hero-console" onMouseMove={moveLight}>
-      <Tabs value={example} onValueChange={value => { setExample(value); setStatus(""); }}>
+      <Tabs className="gap-0" value={example} onValueChange={value => { setExample(value); setStatus(""); }}>
         <div className="console-bar">
-          <TabsList aria-label="Server examples">
-            <TabsTrigger value="kotlin"><Code2 aria-hidden="true" className="size-3.5" /> Kotlin</TabsTrigger>
-            <TabsTrigger value="shell"><Terminal aria-hidden="true" className="size-3.5" /> Terminal</TabsTrigger>
+          <TabsList className="gap-1 bg-black/20 p-1" aria-label="Server examples">
+            <TabsTrigger value="kotlin" className={exampleTabClass}><Code2 aria-hidden="true" className="size-3.5" /> Kotlin</TabsTrigger>
+            <TabsTrigger value="shell" className={exampleTabClass}><Terminal aria-hidden="true" className="size-3.5" /> Terminal</TabsTrigger>
           </TabsList>
-          <button type="button" className="console-copy" onClick={copy} aria-label="Copy example">
+          <Button type="button" variant="ghost" size="icon" className="console-copy" onClick={copy} aria-label="Copy example">
             {status === "Copied!" ? <Check className="size-4" /> : <Copy className="size-4" />}
-          </button>
+          </Button>
         </div>
         <TabsContent value="kotlin">
           <pre className="console-code" tabIndex={0} aria-label="Kotlin example"><code><span className="token-keyword">import</span> codes.draeger.ktserve.*{"\n\n"}<span className="token-keyword">fun</span> <span className="token-call">main</span>() = <span className="token-call">serve</span>(port = <span className="token-number">8080</span>) {"{"}{"\n"}{"    "}<span className="token-call">get</span>(<span className="token-string">"/health"</span>) {"{ "}<span className="token-call">text</span>(<span className="token-string">"ok"</span>){" }"}{"\n}"}</code></pre>
@@ -51,7 +55,7 @@ export function HeroConsole() {
         <div className="console-foot">
           <span className="console-request">GET <code>/health</code></span>
           <span role="status" className="console-feedback">{status}</span>
-          <span className="console-response" aria-label="Example response 200 OK"><i aria-hidden="true" />200 OK</span>
+          <Badge variant="outline" className="console-response border-[#8ee5ae42] bg-[#8ee5ae0d]" aria-label="Example response 200 OK"><i aria-hidden="true" />200 OK</Badge>
         </div>
       </Tabs>
     </div>

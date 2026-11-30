@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Activity, BookOpen, Box, Cable, Code2, Layers3, Terminal } from "lucide-react";
+import { BookOpen, Box, Cable, Code2, Layers3, Play, Terminal } from "lucide-react";
 import { HeroConsole } from "@/components/hero-console";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { playground } from "@/lib/playground";
 
 const entryPoints = [
   {
@@ -37,7 +39,7 @@ export default function Home() {
             <p className="hero-description">Build HTTP services with a compact Kotlin routing API. Run ktServe on its own or use it with Ktor and Spring Boot WebFlux.</p>
             <div className="hero-actions">
               <Button asChild size="lg"><Link href="/docs/kotlin/"><BookOpen aria-hidden="true" /> Get started</Link></Button>
-              <Button asChild size="lg" variant="outline"><a href="/benchmarks.html"><Activity aria-hidden="true" /> Explore benchmarks</a></Button>
+              <Button asChild size="lg" variant="outline"><Link href={playground.href}><Play aria-hidden="true" /> Try Playground</Link></Button>
             </div>
           </div>
           <HeroConsole />
@@ -48,31 +50,41 @@ export default function Home() {
         <h2 id="entry-title">What are you building?</h2>
         <div className="entry-grid">
           {entryPoints.map(({ title, description, href, icon: Icon }) => (
-            <Link className="entry-card" key={href} href={href}>
-              <span className="entry-icon"><Icon aria-hidden="true" className="size-5" /></span>
-              <h3>{title}</h3>
-              <p>{description}</p>
+            <Link className="block rounded-2xl" key={href} href={href}>
+              <Card className="entry-card h-full gap-0 ring-0">
+                <CardHeader className="p-0">
+                  <span className="entry-icon"><Icon aria-hidden="true" className="size-5" /></span>
+                  <CardTitle><h3>{title}</h3></CardTitle>
+                  <CardDescription className="text-base leading-relaxed">{description}</CardDescription>
+                </CardHeader>
+              </Card>
             </Link>
           ))}
         </div>
       </section>
 
       <section className="site-wrap capability-section" aria-label="Explore ktServe">
-        <div className="capability-panel">
-          <Layers3 aria-hidden="true" className="size-6 text-primary" />
-          <h2>A core you can extend.</h2>
-          <p>Add request validation, OpenAPI, CORS, access logs, bearer parsing, or OpenTelemetry through separate modules.</p>
-          <Button asChild variant="outline"><Link href="/docs/extensions/">Explore extensions</Link></Button>
-        </div>
-        <div className="capability-panel deployment-panel">
-          <Box aria-hidden="true" className="size-6 text-[#ffb994]" />
-          <h2>Run on Native or JVM.</h2>
-          <p>See how transports share the same HTTP core and choose a deployment path for your application.</p>
-          <div className="flex flex-wrap gap-2">
+        <Card className="capability-panel ring-0">
+          <CardHeader className="gap-3.5 p-0">
+            <Layers3 aria-hidden="true" className="size-6 text-primary" />
+            <CardTitle><h2>A core you can extend.</h2></CardTitle>
+            <CardDescription className="text-base leading-relaxed">Add request validation, OpenAPI, CORS, access logs, bearer parsing, or OpenTelemetry through separate modules.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Button asChild variant="outline"><Link href="/docs/extensions/">Explore extensions</Link></Button>
+          </CardContent>
+        </Card>
+        <Card className="capability-panel deployment-panel ring-0">
+          <CardHeader className="gap-3.5 p-0">
+            <Box aria-hidden="true" className="size-6 text-[#ffb994]" />
+            <CardTitle><h2>Run on Native or JVM.</h2></CardTitle>
+            <CardDescription className="text-base leading-relaxed">See how transports share the same HTTP core and choose a deployment path for your application.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2 p-0">
             <Button asChild variant="outline"><Link href="/docs/architecture/">Architecture</Link></Button>
             <Button asChild variant="outline"><Link href="/docs/deployment/">Deployment</Link></Button>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </section>
     </main>
   );
