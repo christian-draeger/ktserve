@@ -52,6 +52,11 @@ export function PreviewPanel() {
     const element = host.current;
     if (!element) return;
     const abort = new AbortController();
+    const linkedSource = new URLSearchParams(location.hash.slice(1)).get("code");
+    if (linkedSource !== null) {
+      sessionStorage.setItem(draftKey, linkedSource);
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
     const initial = sessionStorage.getItem(draftKey) ?? example;
     setSource(initial);
     async function mount(container: HTMLDivElement) {
@@ -200,16 +205,10 @@ export function PreviewPanel() {
           <>
             <Button disabled={pending || !!active || editor === "loading"} onClick={deploy}>Deploy preview</Button>
             {active && <Button variant="outline" disabled={pending} onClick={stop}>Stop preview</Button>}
-            <Button asChild variant="ghost"><a href="/oauth2/sign_out">Sign out</a></Button>
+            <Button asChild variant="ghost"><a href={"/oauth2/sign_out?" + new URLSearchParams({ rd: playgroundHref("preview") })}>Sign out</a></Button>
           </>
         )}
-        {session === "unavailable" && (
-          <Button variant="outline" disabled={editor === "loading"} onClick={() => {
-            const url = new URL("https://ktserve-preview.draeger.codes/start");
-            url.hash = new URLSearchParams({ code: currentSource() }).toString();
-            location.assign(url);
-          }}>Continue to hosted preview</Button>
-        )}
+        {session === "unavailable" && <p role="status">Preview deployment is temporarily unavailable.</p>}
       </div>
       {active && !endpoint && <p role="status">Starting your preview…</p>}
       {preview?.status === "failed" && <p role="status">The preview exited. Check the logs for details.</p>}
