@@ -29,10 +29,10 @@
         <div class="hero-copy">
           <p class="eyebrow"><i aria-hidden="true"></i> ktServe extensions</p>
           <h1 id="extensions-title">Build your server.<br><em>Choose its modules.</em></h1>
-          <p class="hero-description">Start with the standalone HTTP server. Add only the modules your service uses, then activate each one in your Kotlin code.</p>
+          <p class="hero-description">Start with the standalone HTTP server. Add only the modules your service uses, then activate each one in your Kotlin code. Version <code>0.5.0-preview.1</code> is available on Maven Central.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#catalog">Browse extensions</a>
-            <a class="button button-secondary" href="#setup">Install from source</a>
+            <a class="button button-primary" href="#setup">Install from Maven Central</a>
+            <a class="button button-secondary" href="#catalog">Browse extensions</a>
           </div>
         </div>
         <figure class="extension-stack" aria-labelledby="stack-caption">
@@ -44,6 +44,30 @@
           <div class="extension-stack-core"><span class="mark" aria-hidden="true"></span><div><strong>ktServe core</strong><span>HTTP · routing · streaming</span></div></div>
           <p>CORS, Bearer, access logging and tracing are left out of this build.</p>
         </figure>
+      </div>
+    </section>
+
+    <section id="setup" class="product-section extension-setup" aria-labelledby="setup-title">
+      <div class="shell extension-layout">
+        <div class="section-copy">
+          <h2 id="setup-title">Install from Maven Central</h2>
+          <p>Add ktServe and the extensions your application uses at the same version. This Gradle example installs Validation and OpenAPI. Use JDK 21 and Kotlin 2.4.21 for this preview.</p>
+          <p>The modules target standalone HTTP/1.1. Native support covers Linux x86-64, Linux ARM64 and Apple Silicon macOS.</p>
+          <p>Each guide shows the dependency to put inside your app’s <code>dependencies</code> block. Kotlin Multiplatform apps can put Native-compatible modules in <code>commonMain.dependencies</code> and OpenTelemetry in <code>jvmMain.dependencies</code>.</p>
+        </div>
+        <div class="docs-stack">
+          <div class="code-window">
+            <div class="code-window-title">build.gradle.kts</div>
+            <pre tabindex="0" aria-label="Install ktServe, Validation and OpenAPI from Maven Central"><code>repositories { mavenCentral() }
+
+dependencies {
+    implementation(<span class="code-string">"codes.draeger:ktserve:0.5.0-preview.1"</span>)
+    implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.1"</span>)
+    implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.1"</span>)
+}</code></pre>
+          </div>
+          <a class="text-link" href="https://central.sonatype.com/artifact/codes.draeger/ktserve/0.5.0-preview.1">View the release on Maven Central <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </section>
 
@@ -61,33 +85,6 @@
       </div>
     </section>
 
-    <section id="setup" class="product-section extension-setup" aria-labelledby="setup-title">
-      <div class="shell extension-layout">
-        <div class="section-copy">
-          <h2 id="setup-title">Install the source preview</h2>
-          <p>Add the ktServe checkout as a Gradle included build. Use JDK 21, Kotlin 2.4.21 and Maven Central for this preview.</p>
-          <p>The modules target standalone HTTP/1.1. Native support covers Linux x86-64, Linux ARM64 and Apple Silicon macOS.</p>
-          <p>Each guide shows the dependency to put inside your app’s <code>dependencies</code> block. Kotlin Multiplatform apps can put Native-compatible modules in <code>commonMain.dependencies</code> and OpenTelemetry in <code>jvmMain.dependencies</code>.</p>
-          <p>For a local macOS Native build, run Gradle with <code>-Pbenchmark.targetOs=macos</code>.</p>
-        </div>
-        <div class="docs-stack">
-          <div class="code-window">
-            <div class="code-window-title">In your app’s project directory</div>
-            <pre tabindex="0" aria-label="Clone ktServe into the application project"><code>git clone --depth 1 https://github.com/christian-draeger/ktserve.git</code></pre>
-          </div>
-          <div class="code-window">
-            <div class="code-window-title">settings.gradle.kts</div>
-            <pre tabindex="0" aria-label="Include the extension modules and core from source"><code>includeBuild(<span class="code-string">"ktserve/components/ktserve/extensions"</span>)</code></pre>
-          </div>
-          <div class="code-window">
-            <div class="code-window-title">build.gradle.kts</div>
-            <pre tabindex="0" aria-label="Resolve external library dependencies through Maven Central"><code>repositories { mavenCentral() }</code></pre>
-          </div>
-          <p>The included build resolves the preview module and its matching ktServe core. Use the examples below with the <code>0.0.0-dev</code> source version.</p>
-        </div>
-      </div>
-    </section>
-
     <div class="shell extension-guides">
       <article id="cors" class="extension-guide extension-layout" aria-labelledby="cors-title">
         <div class="extension-guide-info">
@@ -100,7 +97,7 @@
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="CORS Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-cors:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="CORS Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-cors:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Allow a frontend origin</div>
@@ -130,7 +127,7 @@
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Bearer Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-bearer:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Bearer Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-bearer:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Verify a token in your app</div>
@@ -169,7 +166,7 @@
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Validation Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Validation Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-validation:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Validate a typed request</div>
@@ -207,7 +204,7 @@ data class CreateUser(val name: String) {
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="OpenAPI Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="OpenAPI Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-openapi:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Expose the generated contract</div>
@@ -241,7 +238,7 @@ data class User(val id: Int, val name: String)
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency</div>
-            <pre tabindex="0" aria-label="Access logging Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-access-log:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="Access logging Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-access-log:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Log HTTP exchanges to stderr</div>
@@ -267,7 +264,7 @@ data class User(val id: Int, val name: String)
         <div class="docs-stack">
           <div class="code-window">
             <div class="code-window-title">Gradle dependency · JVM</div>
-            <pre tabindex="0" aria-label="OpenTelemetry Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-opentelemetry:0.0.0-dev"</span>)</code></pre>
+            <pre tabindex="0" aria-label="OpenTelemetry Gradle dependency"><code>implementation(<span class="code-string">"codes.draeger:ktserve-opentelemetry:0.5.0-preview.1"</span>)</code></pre>
           </div>
           <div class="code-window">
             <div class="code-window-title">Use your configured telemetry instance</div>

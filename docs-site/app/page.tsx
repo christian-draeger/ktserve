@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { BookOpen, Box, Cable, Code2, Layers3, Play, Terminal } from "lucide-react";
+import { BookOpen, Box, Cable, Code2, Layers3, Terminal } from "lucide-react";
+import { BenchmarkComparison } from "@/components/benchmark-comparison";
 import { HeroConsole } from "@/components/hero-console";
+import { HeroCubeField } from "@/components/hero-cube-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { playground } from "@/lib/playground";
 
 const entryPoints = [
   {
@@ -30,16 +31,15 @@ export default function Home() {
   return (
     <main id="main-content" tabIndex={-1}>
       <section className="landing-hero" aria-labelledby="hero-title">
-        <div className="hero-art" aria-hidden="true" />
-        <div className="hero-gridlines" aria-hidden="true" />
+        <HeroCubeField />
         <div className="site-wrap hero-inner">
           <div className="hero-copy">
             <p className="hero-kicker"><span aria-hidden="true" /> Kotlin/Native + JVM</p>
             <h1 id="hero-title">HTTP serving,<br /><em>built in Kotlin.</em></h1>
+            <p className="hero-tagline">Blazing fast. Light on memory.</p>
             <p className="hero-description">Build HTTP services with a compact Kotlin routing API. Run ktServe on its own or use it with Ktor and Spring Boot WebFlux.</p>
             <div className="hero-actions">
               <Button asChild size="lg"><Link href="/docs/kotlin/"><BookOpen aria-hidden="true" /> Get started</Link></Button>
-              <Button asChild size="lg" variant="outline"><Link href={playground.href}><Play aria-hidden="true" /> Try Live Preview</Link></Button>
             </div>
           </div>
           <HeroConsole />
@@ -62,6 +62,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <BenchmarkComparison />
 
       <section className="site-wrap capability-section" aria-label="Explore ktServe">
         <Card className="capability-panel ring-0">

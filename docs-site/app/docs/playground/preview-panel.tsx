@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { mountKotlinEditor } from "@/lib/kotlin-editor";
-import { playground } from "@/lib/playground";
+import { playground, previewDraftKey as draftKey, previewExample, previewIntentKey } from "@/lib/playground";
 
-const draftKey = "ktserve-docs-preview-source";
-const example = `import codes.draeger.ktserve.*
-
-//sampleStart
-fun main() = serve(port = 8080) {
-    get("/hello") { text("Hello, world!") }
-}
-//sampleEnd`;
 const previewApi = "/api/previews";
 const returnTo = new URLSearchParams({ rd: playground.href }).toString();
+const defaultSignIn = "/oauth2/start?" + returnTo;
 
 type Preview = {
   id: string;
@@ -26,6 +19,56 @@ type Preview = {
 };
 
 type Session = "checking" | "signed-out" | "signed-in" | "unavailable";
+
+function readPreviewIntent(id: string | null) {
+  if (!id) return;
+  try {
+    const saved = sessionStorage.getItem(previewIntentKey);
+    if (!saved) return;
+    const intent: { id?: unknown; source?: unknown } | null = JSON.parse(saved);
+    if (intent?.id === id && typeof intent.source === "string") return { id, source: intent.source };
+  } catch {
+    // A missing or unreadable intent leaves the manual preview flow available.
+  }
+}
+
+function isActive(preview: Preview | undefined) {
+  return preview !== undefined && ["creating", "starting", "ready", "stopping"].includes(preview.status);
+}
+
+function PreviewSwagger({ url }: { url: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const element = frame.current;
+    const viewer = new URL("/__ktserve/swagger/", url);
+    if (!element || viewer.origin === location.origin) return;
+
+    function receive(event: MessageEvent) {
+      if (event.source === element?.contentWindow && event.origin === viewer.origin &&
+          event.data === "ktserve:swagger-ready") setReady(true);
+    }
+
+    window.addEventListener("message", receive);
+    element.src = viewer.href;
+    return () => window.removeEventListener("message", receive);
+  }, [url]);
+
+  return (
+    <section hidden={!ready} className="min-w-0 overflow-hidden rounded-md border" aria-labelledby="preview-swagger-title">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
+        <h2 id="preview-swagger-title" className="font-semibold">Swagger UI</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline"><a href={new URL("/__ktserve/swagger/", url).href} target="_blank" rel="noreferrer">Open in new tab</a></Button>
+          <Button asChild size="sm" variant="ghost"><a href={new URL("/openapi.json", url).href} target="_blank" rel="noreferrer">OpenAPI JSON</a></Button>
+        </div>
+      </header>
+      <iframe ref={frame} className="block h-[36rem] w-full bg-white" title="Preview API Swagger UI"
+        sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
+    </section>
+  );
+}
 
 function rememberLinkedSource() {
   const source = new URLSearchParams(location.hash.slice(1)).get("code");
@@ -46,16 +89,34 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function PreviewPanel() {
   const host = useRef<HTMLDivElement>(null);
-  const getSource = useRef<() => string>(() => example);
-  const [source, setSource] = useState(example);
+  const getSource = useRef<() => string>(() => previewExample);
+  const [source, setSource] = useState(previewExample);
   const [editor, setEditor] = useState<"loading" | "ready" | "plain">("loading");
   const [session, setSession] = useState<Session>("checking");
+  const [signIn, setSignIn] = useState(defaultSignIn);
   const [preview, setPreview] = useState<Preview>();
-  const [path, setPath] = useState("/hello");
+  const [path, setPath] = useState("/health");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const id = preview?.id;
-  const active = preview && ["creating", "starting", "ready", "stopping"].includes(preview.status);
+  const active = isActive(preview);
+
+  const deploy = useCallback(async (content: string) => {
+    setPending(true);
+    setError("");
+    try {
+      sessionStorage.setItem(draftKey, content);
+      setPreview(await request<Preview>(previewApi, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: content }),
+      }));
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (session !== "signed-in") return;
@@ -63,7 +124,7 @@ export function PreviewPanel() {
     if (!element) return;
     const abort = new AbortController();
     let readEditor: (() => string) | undefined;
-    const initial = sessionStorage.getItem(draftKey) ?? example;
+    const initial = sessionStorage.getItem(draftKey) ?? previewExample;
     setSource(initial);
     setEditor("loading");
     mountKotlinEditor(element, initial, abort.signal, instance => {
@@ -83,20 +144,44 @@ export function PreviewPanel() {
   useEffect(() => {
     rememberLinkedSource();
     const abort = new AbortController();
+    const query = new URLSearchParams(location.search);
+    const intent = readPreviewIntent(query.get("deploy"));
     async function restore() {
       const response = await fetch("/oauth2/auth", { cache: "no-store", redirect: "manual", signal: abort.signal });
-      if (response.status === 401) setSession("signed-out");
-      else if (response.status === 202) {
+      if (abort.signal.aborted) return;
+      if (response.status === 401) {
+        if (intent) {
+          const queryAfterSignIn = new URLSearchParams({ deploy: intent.id, signedIn: "1" });
+          const destination = `${playground.href}?${queryAfterSignIn}`;
+          const login = `/oauth2/start?${new URLSearchParams({ rd: destination })}`;
+          if (query.get("signedIn") !== "1") {
+            location.replace(login);
+            return;
+          }
+          setSignIn(login);
+        }
+        setSession("signed-out");
+      } else if (response.status === 202) {
         const previews = await request<Preview[]>(previewApi, { signal: abort.signal });
-        setPreview(previews.find(item => item.status !== "failed") ?? previews.at(-1));
+        if (abort.signal.aborted) return;
+        const current = previews.find(isActive) ?? previews.at(-1);
+        setPreview(current);
+        if (intent) {
+          sessionStorage.setItem(draftKey, intent.source);
+          // Consume before submitting so a reload or OAuth callback replay cannot start it again.
+          sessionStorage.removeItem(previewIntentKey);
+          history.replaceState(history.state, "", playground.href);
+        }
         setSession("signed-in");
+        if (intent && isActive(current)) setError("Stop the current preview to deploy this draft.");
+        else if (intent) void deploy(intent.source);
       } else setSession("unavailable");
     }
     restore().catch(() => {
       if (!abort.signal.aborted) setSession("unavailable");
     });
     return () => abort.abort();
-  }, []);
+  }, [deploy]);
 
   useEffect(() => {
     if (!active || !id || pending) return;
@@ -131,24 +216,6 @@ export function PreviewPanel() {
     return editor === "ready" ? getSource.current() : source;
   }
 
-  async function deploy() {
-    setPending(true);
-    setError("");
-    try {
-      const content = currentSource();
-      sessionStorage.setItem(draftKey, content);
-      setPreview(await request<Preview>(previewApi, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: content }),
-      }));
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      setPending(false);
-    }
-  }
-
   async function stop() {
     if (!id) return;
     setPending(true);
@@ -175,13 +242,16 @@ export function PreviewPanel() {
 
   if (session !== "signed-in") {
     return (
-      <Card className="max-w-lg">
+      <Card className="max-w-lg" aria-busy={session === "checking"}>
         <CardHeader>
           <h2 className="text-lg font-semibold">Sign in to deploy</h2>
           <CardDescription>Use your Logto account to open the Kotlin editor.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild><a href={"/oauth2/start?" + returnTo} onClick={rememberLinkedSource}>Sign in with Logto</a></Button>
+          <Button asChild><a href={signIn} onClick={(event) => {
+            if (session === "checking") event.preventDefault();
+            else rememberLinkedSource();
+          }}>Sign in with Logto</a></Button>
         </CardContent>
       </Card>
     );
@@ -203,7 +273,7 @@ export function PreviewPanel() {
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={pending || !!active || editor === "loading"} onClick={deploy}>Deploy preview</Button>
+        <Button disabled={pending || active || editor === "loading"} onClick={() => deploy(currentSource())}>Deploy preview</Button>
         {active && <Button variant="outline" disabled={pending} onClick={stop}>Stop preview</Button>}
         <Button asChild variant="ghost"><a href={"/oauth2/sign_out?" + returnTo}
           onClick={() => sessionStorage.setItem(draftKey, currentSource())}>Sign out</a></Button>
@@ -231,6 +301,7 @@ export function PreviewPanel() {
           <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all text-sm">{preview.logs}</pre>
         </details>
       )}
+      {endpoint && preview && <PreviewSwagger key={preview.url} url={preview.url} />}
     </div>
   );
 }

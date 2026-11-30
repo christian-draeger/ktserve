@@ -44,8 +44,8 @@ export const guides: readonly Guide[] = [
     href: "/docs/extensions/",
     description: "Add CORS, Bearer parsing, validation, OpenAPI, access logging or OpenTelemetry.",
     sections: [
+      { id: "setup", title: "Install from Maven Central" },
       { id: "catalog", title: "Find an extension" },
-      { id: "setup", title: "Install the source preview" },
       { id: "cors", title: "CORS" },
       { id: "bearer", title: "Bearer" },
       { id: "validation", title: "Validation" },
