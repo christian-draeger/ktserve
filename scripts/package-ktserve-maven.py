@@ -97,12 +97,22 @@ def build_bundle(repository, version, signing_key, output, include_extensions):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("staged_repository", type=Path)
-    parser.add_argument("version")
-    parser.add_argument("signing_key", help="Fingerprint of the release key in the local GnuPG keyring")
-    parser.add_argument("output", type=Path)
+    parser.add_argument("staged_repository", type=Path, nargs="?")
+    parser.add_argument("version", nargs="?")
+    parser.add_argument("signing_key", nargs="?", help="Fingerprint of the release key in the local GnuPG keyring")
+    parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--include-extensions", action="store_true", help="Require all official extension artifacts")
+    parser.add_argument("--list-modules", action="store_true", help="Print artifact IDs and binary suffixes")
     args = parser.parse_args()
+    bundle_args = (args.staged_repository, args.version, args.signing_key, args.output)
+    if args.list_modules:
+        if any(value is not None for value in bundle_args):
+            parser.error("--list-modules takes no positional arguments")
+        for artifact, suffix in release_modules(args.include_extensions):
+            print(artifact, suffix)
+        return
+    if any(value is None for value in bundle_args):
+        parser.error("provide the staged repository, release version, signing key and output")
     version_pattern = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
     if not re.fullmatch(version_pattern, args.version) or args.version.upper().endswith("-SNAPSHOT"):
         parser.error("provide the staged release version, such as 0.2.0-preview.2")

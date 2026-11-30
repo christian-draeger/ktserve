@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-operation="${1:?Usage: publish-ktserve-maven.sh submit|verify|public VERSION [BUNDLE|DEPLOYMENT_ID]}"
+operation="${1:?Usage: publish-ktserve-maven.sh submit|verify|public VERSION [BUNDLE|DEPLOYMENT_ID|--include-extensions]}"
 version="${2:?Provide the release version}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]] || grep -iq -- '-snapshot$' <<< "$version"; then
   echo 'Provide a release version.' >&2
@@ -55,7 +55,12 @@ case "$operation" in
     exit 0
     ;;
   verify) deployment="${3:?Provide the deployment ID returned by Central}" ;;
-  public) ;;
+  public)
+    if [[ $# -gt 3 || ( $# -eq 3 && "$3" != --include-extensions ) ]]; then
+      echo 'Use public VERSION [--include-extensions].' >&2
+      exit 1
+    fi
+    ;;
   *) echo 'Use submit, verify or public.' >&2; exit 1 ;;
 esac
 
@@ -88,12 +93,12 @@ if [[ "$operation" == verify ]]; then
 fi
 
 # PUBLISHED may precede propagation to the public CDN. Check metadata, binaries and signatures.
+script_dir="$(dirname -- "${BASH_SOURCE[0]}")"
+modules="$(python3 "$script_dir/package-ktserve-maven.py" --list-modules "${@:3}")"
 deadline=$((SECONDS + 5 * 60))
-for artifact in ktserve ktserve-jvm ktserve-linuxx64 ktserve-linuxarm64 ktserve-macosarm64; do
-  extension=klib
-  if [[ "$artifact" == ktserve || "$artifact" == ktserve-jvm ]]; then extension=jar; fi
-  for suffix in pom module "$extension" "$extension.asc"; do
-    url="$repository/$artifact/$version/$artifact-$version.$suffix"
+while read -r artifact extension; do
+  for suffix in .pom .module "$extension" "$extension.asc"; do
+    url="$repository/$artifact/$version/$artifact-$version$suffix"
     until [[ "$(central_status "$url")" == 200 ]]; do
       if (( SECONDS >= deadline )); then
         echo "Central has not made $url available yet. Rerun the failed verification job to check again." >&2
@@ -102,5 +107,5 @@ for artifact in ktserve ktserve-jvm ktserve-linuxx64 ktserve-linuxarm64 ktserve-
       sleep 10
     done
   done
-done
-echo "Central published codes.draeger:ktserve:$version and all platform variants."
+done <<< "$modules"
+echo "Central published codes.draeger:ktserve:$version${3:+ with extensions} and all platform variants."
