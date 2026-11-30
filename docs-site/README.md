@@ -12,9 +12,9 @@ Open <http://localhost:3000>. For a production export, run `npm run build` in `d
 
 ## Live Preview
 
-Open `/docs/playground/` and sign in with Logto to edit Kotlin and deploy a temporary HTTPS endpoint. The editor uses the hosted Kotlin compiler for autocomplete and diagnostics.
+Edit the Kotlin example on the homepage to try autocomplete and compiler diagnostics. Open `/docs/playground/` and sign in with Logto to deploy a temporary HTTPS endpoint.
 
-The Docker image proxies compiler requests and forwards `/oauth2/` and `/api/previews` to `PREVIEW_AUTH_UPSTREAM`. Set this environment variable to the private OAuth2 Proxy address, including its port and with no trailing slash. The preview deployment must register the public docs origin plus `/oauth2/callback` in Logto and use that origin for OAuth2 Proxy's redirect and the controller's CSRF check. Terminate public HTTPS at the ingress and forward the original scheme and host.
+The Docker image forwards compiler diagnostics and completions to `PREVIEW_COMPILER_UPSTREAM` on the private Docker network. Set `PREVIEW_AUTH_UPSTREAM` to the private OAuth2 Proxy address for `/oauth2/` and `/api/previews`. Both addresses include a port and omit the trailing slash. The preview deployment must register the public docs origin plus `/oauth2/callback` in Logto and use that origin for OAuth2 Proxy's redirect and the controller's CSRF check. Terminate public HTTPS at the ingress and forward the original scheme and host.
 
 ## Docker
 

@@ -528,5 +528,4 @@
   }
 }
 
-.preview-editor .run-button { display: none; }
 .preview-editor .CodeMirror { font-family: var(--font-mono); }

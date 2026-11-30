@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check, Code2, Copy, Terminal } from "lucide-react";
+import type { KotlinEditor } from "kotlin-playground";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { mountKotlinEditor } from "@/lib/kotlin-editor";
 
 const kotlin = `import codes.draeger.ktserve.*
 
@@ -18,6 +20,30 @@ const exampleTabClass = "h-7 px-2.5 text-xs text-muted-foreground data-[state=ac
 export function HeroConsole() {
   const [example, setExample] = useState("kotlin");
   const [status, setStatus] = useState("");
+  const [editorReady, setEditorReady] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<KotlinEditor>(null);
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const abort = new AbortController();
+    mountKotlinEditor(element, kotlin, abort.signal, instance => {
+      editor.current = instance;
+      setEditorReady(true);
+    }, { label: "Kotlin example editor" }).catch(() => {
+      if (!abort.signal.aborted) setStatus("The Kotlin editor is temporarily unavailable.");
+    });
+    return () => {
+      abort.abort();
+      editor.current = null;
+      element.replaceChildren();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (editorReady && example === "kotlin") editor.current?.codemirror.refresh();
+  }, [editorReady, example]);
 
   function moveLight(event: MouseEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -27,7 +53,7 @@ export function HeroConsole() {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(example === "kotlin" ? kotlin : shell);
+      await navigator.clipboard.writeText(example === "kotlin" ? editor.current?.getCode() ?? kotlin : shell);
       setStatus("Copied!");
     } catch {
       setStatus("Select the code to copy it.");
@@ -46,8 +72,9 @@ export function HeroConsole() {
             {status === "Copied!" ? <Check className="size-4" /> : <Copy className="size-4" />}
           </Button>
         </div>
-        <TabsContent value="kotlin">
-          <pre className="console-code" tabIndex={0} aria-label="Kotlin example"><code><span className="token-keyword">import</span> codes.draeger.ktserve.*{"\n\n"}<span className="token-keyword">fun</span> <span className="token-call">main</span>() = <span className="token-call">serve</span>(port = <span className="token-number">8080</span>) {"{"}{"\n"}{"    "}<span className="token-call">get</span>(<span className="token-string">"/health"</span>) {"{ "}<span className="token-call">text</span>(<span className="token-string">"ok"</span>){" }"}{"\n}"}</code></pre>
+        <TabsContent value="kotlin" forceMount className="data-[state=inactive]:hidden">
+          <pre className="console-code" hidden={editorReady} tabIndex={0} aria-label="Kotlin example"><code><span className="token-keyword">import</span> codes.draeger.ktserve.*{"\n\n"}<span className="token-keyword">fun</span> <span className="token-call">main</span>() = <span className="token-call">serve</span>(port = <span className="token-number">8080</span>) {"{"}{"\n"}{"    "}<span className="token-call">get</span>(<span className="token-string">"/health"</span>) {"{ "}<span className="token-call">text</span>(<span className="token-string">"ok"</span>){" }"}{"\n}"}</code></pre>
+          <div ref={host} className="console-code kotlin-editor hero-kotlin-editor" hidden={!editorReady} />
         </TabsContent>
         <TabsContent value="shell">
           <pre className="console-code" tabIndex={0} aria-label="Terminal example"><code><span className="token-keyword">./ktserve</span> run - &lt;&lt;&lt;<span className="token-string">'get("/health") {"{ text(\"ok\") }"}'</span></code></pre>

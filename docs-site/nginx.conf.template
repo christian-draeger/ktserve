@@ -11,13 +11,15 @@ server {
 
   location ~ "^/api/preview-compiler(/versions|/api/[a-zA-Z0-9.-]+/compiler/(highlight|complete))$" {
     client_max_body_size 32k;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    resolver_timeout 5s;
+    set $compiler_upstream ${PREVIEW_COMPILER_UPSTREAM};
     rewrite ^/api/preview-compiler(/.*)$ $1 break;
-    proxy_pass https://kotlin-playground.draeger.codes;
+    proxy_pass $compiler_upstream$uri$is_args$args;
     proxy_ssl_server_name on;
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
     proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-    proxy_set_header Host kotlin-playground.draeger.codes;
     proxy_set_header Cookie "";
     proxy_set_header Authorization "";
     proxy_hide_header Set-Cookie;

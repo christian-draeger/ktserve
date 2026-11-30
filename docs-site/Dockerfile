@@ -4,7 +4,8 @@ LABEL org.opencontainers.image.title="ktServe documentation" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 ENV PREVIEW_AUTH_UPSTREAM=http://127.0.0.1:4180 \
-    NGINX_ENVSUBST_FILTER=^PREVIEW_AUTH_UPSTREAM$
+    PREVIEW_COMPILER_UPSTREAM=http://127.0.0.1:8081 \
+    NGINX_ENVSUBST_FILTER=^(PREVIEW_AUTH_UPSTREAM|PREVIEW_COMPILER_UPSTREAM)$
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY out/ /usr/share/nginx/html/

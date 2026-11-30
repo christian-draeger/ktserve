@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { mountKotlinEditor } from "@/lib/kotlin-editor";
 import { playground } from "@/lib/playground";
 
 const draftKey = "ktserve-docs-preview-source";
@@ -66,34 +67,11 @@ export function PreviewPanel() {
     const initial = sessionStorage.getItem(draftKey) ?? example;
     setSource(initial);
     setEditor("loading");
-    async function mount(container: HTMLDivElement) {
-      const [module, versions] = await Promise.all([
-        import("kotlin-playground"),
-        request<Array<{ version: string }>>("/api/preview-compiler/versions", { signal: abort.signal }),
-      ]);
-      if (abort.signal.aborted) return;
-      const version = versions[0]?.version;
-      if (!version) throw new Error("The compiler version is unavailable.");
-      const node = document.createElement("code");
-      node.setAttribute("theme", "darcula");
-      node.setAttribute("data-autocomplete", "true");
-      node.setAttribute("highlight-on-fly", "true");
-      node.setAttribute("data-crosslink", "disabled");
-      node.setAttribute("lines", "true");
-      node.textContent = initial;
-      container.append(node);
-      await module.default(node, {
-        server: location.origin + "/api/preview-compiler",
-        version,
-        getInstance(instance) {
-          if (abort.signal.aborted) return;
-          readEditor = () => instance.getCode();
-          getSource.current = readEditor;
-          setEditor("ready");
-        },
-      });
-    }
-    mount(element).catch(() => {
+    mountKotlinEditor(element, initial, abort.signal, instance => {
+      readEditor = () => instance.getCode();
+      getSource.current = readEditor;
+      setEditor("ready");
+    }, { label: "Kotlin source", lineNumbers: true }).catch(() => {
       if (!abort.signal.aborted) setEditor("plain");
     });
     return () => {
@@ -212,7 +190,7 @@ export function PreviewPanel() {
 
   return (
     <div className="grid w-full min-w-0 gap-3">
-      <div ref={host} className="preview-editor min-w-0 rounded-md border" hidden={editor === "plain"} />
+      <div ref={host} className="kotlin-editor preview-editor min-w-0 rounded-md border" hidden={editor === "plain"} />
       {editor === "loading" && <p role="status">Loading the Kotlin editor…</p>}
       {editor === "plain" && (
         <label className="grid gap-2">

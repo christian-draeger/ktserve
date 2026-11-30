@@ -153,6 +153,25 @@
 .console-copy:hover { color: var(--foreground); background: var(--accent); }
 .console-code { overflow-x: auto; min-height: 183px; padding: 21px 22px; color: #e7e2f4; font: 400 clamp(.8rem, 1.2vw, .93rem)/1.85 var(--font-mono); }
 .console-code:focus-visible { outline-offset: -3px; }
+.kotlin-editor :is(.run-button, .js-code-output-executor) { display: none; }
+.kotlin-editor :is(.ERRORgutter, .WARNINGgutter) { width: 7px; height: 7px; margin: 6px 4px 0; border-radius: 50%; }
+.kotlin-editor .ERRORgutter { background: #ff818a; }
+.kotlin-editor .WARNINGgutter { background: #f5c67d; }
+.kotlin-editor .CodeMirror-code > div:has(.ERRORgutter) .cm__File[title] { text-decoration: underline wavy #ff818a; }
+.kotlin-editor .CodeMirror-code > div:has(.WARNINGgutter):not(:has(.ERRORgutter)) .cm__File[title] { text-decoration: underline wavy #f5c67d; }
+.hero-kotlin-editor .compiler-info { display: none; }
+.hero-kotlin-editor .executable-fragment-wrapper { margin-bottom: 0; }
+.hero-kotlin-editor .executable-fragment.darcula { border: 0; background: transparent; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula { height: auto; background: transparent; color: inherit; font: inherit; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula .CodeMirror-gutters { background: transparent; border: 0; }
+.hero-kotlin-editor .CodeMirror-scroll { max-height: 15rem; }
+.hero-kotlin-editor .CodeMirror-lines { padding-block: 0; }
+.hero-kotlin-editor .CodeMirror pre { padding-inline: 0; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula .cm-keyword { color: #d7a8ff; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula :is(.cm-def, .cm-variable-2) { color: #aed5ff; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula :is(.cm-variable, .cm-property) { color: inherit; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula .cm-string { color: #ffc6a3; }
+.hero-kotlin-editor .CodeMirror.cm-s-darcula .cm-number { color: #ff9fb7; }
 .token-keyword { color: #d7a8ff; }
 .token-call { color: #aed5ff; }
 .token-string { color: #ffc6a3; }
