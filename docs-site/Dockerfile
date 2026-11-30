@@ -1,4 +1,4 @@
-FROM quay.io/nginx/nginx-unprivileged:stable-alpine@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
 LABEL org.opencontainers.image.title="ktServe documentation" \
       org.opencontainers.image.description="ktServe guides, API examples and benchmark dashboard" \
       org.opencontainers.image.licenses="Apache-2.0"

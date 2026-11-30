@@ -29,10 +29,10 @@ Open <http://localhost:8080>. The container serves the site on port 8080 with an
 
 ## GitHub Container Registry
 
-The `ktServe docs image` workflow smoke-tests the container. Docs changes on `main` publish `latest` and `sha-<commit>` for Linux amd64 and arm64. Pushing a docs release tag such as `docs-v0.1.1` publishes that tag and the commit tag. The workflow summary records the image digest.
+The `ktServe docs image` workflow smoke-tests the container. Docs changes on `main` publish `latest` and `sha-<commit>` for Linux amd64 and arm64. Pushing a docs release tag such as `docs-v0.1.2` publishes that tag and the commit tag. The workflow summary records the image digest.
 
 ```sh
-docker run --rm -p 8080:8080 ghcr.io/christian-draeger/ktserve-docs:docs-v0.1.1
+docker run --rm -p 8080:8080 ghcr.io/christian-draeger/ktserve-docs:docs-v0.1.2
 ```
 
 Private packages require a registry login with read access.
