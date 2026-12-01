@@ -1,4 +1,5 @@
 import type { KotlinEditor } from "kotlin-playground";
+import { groupKotlinCompletions } from "./kotlin-completions";
 
 export async function mountKotlinEditor(
   container: HTMLElement,
@@ -34,7 +35,9 @@ export async function mountKotlinEditor(
       editor.execute = () => {};
       onReady(editor);
       requestAnimationFrame(() => {
-        if (!signal.aborted) container.querySelector(".CodeMirror textarea")?.setAttribute("aria-label", label);
+        if (signal.aborted) return;
+        container.querySelector(".CodeMirror textarea")?.setAttribute("aria-label", label);
+        groupKotlinCompletions(editor.codemirror, signal);
       });
     },
   });

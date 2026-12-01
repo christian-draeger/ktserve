@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { mountKotlinEditor } from "@/lib/kotlin-editor";
@@ -259,19 +260,23 @@ export function PreviewPanel() {
 
   return (
     <div className="grid w-full min-w-0 gap-3">
-      <div ref={host} className="kotlin-editor preview-editor min-w-0 rounded-md border" hidden={editor === "plain"} />
-      {editor === "loading" && <p role="status">Loading the Kotlin editor…</p>}
-      {editor === "plain" && (
-        <label className="grid gap-2">
-          Kotlin source
-          <textarea className="min-h-52 rounded-md border bg-background p-3 font-mono" value={source}
-            onChange={event => {
-              setSource(event.target.value);
-              sessionStorage.setItem(draftKey, event.target.value);
-            }} spellCheck={false} />
-          <span className="text-sm text-muted-foreground">Autocomplete is temporarily unavailable.</span>
-        </label>
-      )}
+      <section className="code-surface preview-editor" aria-labelledby="preview-editor-title">
+        <header className="console-bar">
+          <h2 id="preview-editor-title" className="console-label"><Code2 aria-hidden="true" className="size-3.5" /> Kotlin</h2>
+        </header>
+        <div ref={host} className="console-code kotlin-editor" hidden={editor === "plain"} />
+        {editor === "loading" && <p className="px-4 pb-3 text-sm text-muted-foreground" role="status">Loading the Kotlin editor…</p>}
+        {editor === "plain" && (
+          <>
+            <textarea aria-label="Kotlin source" className="console-code block w-full resize-y bg-transparent" value={source}
+              onChange={event => {
+                setSource(event.target.value);
+                sessionStorage.setItem(draftKey, event.target.value);
+              }} spellCheck={false} />
+            <p className="px-4 pb-3 text-sm text-muted-foreground">Autocomplete is temporarily unavailable.</p>
+          </>
+        )}
+      </section>
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending || active || editor === "loading"} onClick={() => deploy(currentSource())}>Deploy preview</Button>
         {active && <Button variant="outline" disabled={pending} onClick={stop}>Stop preview</Button>}

@@ -186,7 +186,7 @@ export function HeroConsole() {
   }
 
   return (
-    <div className="hero-console" data-example={example}>
+    <div className="code-surface hero-console" data-example={example}>
       <Tabs className="gap-0" value={example} onValueChange={selectExample}>
         <div className="console-bar">
           <TabsList className="gap-1 bg-black/20 p-1" aria-label="Server examples">
@@ -207,7 +207,7 @@ export function HeroConsole() {
             </div>
             <TabsContent value={kotlinSelection}>
               <pre className="console-code hero-kotlin-source" hidden={editorReady} tabIndex={0} aria-label="Kotlin example"><code>{kotlinExamples[kotlinSelection]}</code></pre>
-              <div ref={host} className="console-code kotlin-editor hero-kotlin-editor" hidden={!editorReady} />
+              <div ref={host} className="console-code kotlin-editor" hidden={!editorReady} />
             </TabsContent>
           </Tabs>
         </TabsContent>
