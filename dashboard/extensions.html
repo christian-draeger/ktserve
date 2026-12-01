@@ -230,7 +230,7 @@ data class User(val id: Int, val name: String)
       <article id="swagger-ui" class="extension-guide extension-layout" aria-labelledby="swagger-ui-title">
         <div class="extension-guide-info">
           <h2 id="swagger-ui-title">Swagger UI</h2>
-          <p>With the OpenAPI dependency installed, call <code>swaggerUi()</code> inside <code>openApi { … }</code>. Start the app and open <code>http://127.0.0.1:8080/swagger/</code> to browse and try the documented endpoints.</p>
+          <p>Pass an API title and version to <code>openApi</code> and call <code>swaggerUi()</code> in its configuration block. Start the app and open <code>http://127.0.0.1:8080/swagger/</code> to browse and try the documented endpoints.</p>
           <p>ktServe serves the bundled UI assets on the same listener. Set <code>ServerLimits.responseBodyBytes</code> to <code>2 * 1024 * 1024</code> to allow the JavaScript bundle.</p>
           <p>The UI reads <code>/swagger/openapi.json</code> by default. Use <code>serveAt("/openapi.json")</code> to choose the document URL, or <code>swaggerUi(at = "/reference")</code> to change the UI path.</p>
         </div>
