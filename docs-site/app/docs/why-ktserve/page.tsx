@@ -81,13 +81,29 @@ export default function WhyKtServe() {
 
         <h2 id={sections[1][0]}>{sections[1][1]}</h2>
         <p>
-          In my first ktServe prototype, I gave each connection an I/O loop that owned it. On
-          Linux I used epoll so that loop knew which sockets were ready. I ran short synchronous
-          handlers directly on the loop and let handlers suspend when they needed to wait on
-          another service. I kept routing, serialization and application code in Kotlin. I also
-          had the parser scan ranges in the byte buffer and decode headers on demand. A little
-          less work on every request adds up.
-          {" "}<Link href="/docs/architecture/">How a request moves through ktServe</Link>
+          On Linux, I wanted a short path between the kernel and my Kotlin handlers. I register
+          connections with <code>epoll</code>. The kernel keeps track of which sockets are ready to
+          read or write, and my I/O loop gets those notifications in batches. That lets one loop
+          handle many connections without checking each idle one for work.
+          {" "}<a href="https://man7.org/linux/man-pages/man7/epoll.7.html">How epoll works</a>
+        </p>
+        <p>
+          I still run the loop in ktServe. When a socket is ready, I read the bytes, parse the
+          request, run the route and start writing the response. If the client can only take part of
+          the response, I keep track of where I stopped and let the loop serve other connections
+          until the socket is ready again. I run short handlers directly on the loop and let them
+          suspend when they need to wait on another service. I keep that machinery out of the route
+          code. At that level I’m still writing ordinary Kotlin.
+          {" "}<Link href="/docs/architecture/">How I move a request through ktServe</Link>
+        </p>
+        <p>
+          At the socket boundary I call the same Linux APIs I’d use in C, including <code>epoll_wait</code>,{" "}
+          <code>recv</code> and <code>send</code>. Kotlin/Native lets me pass existing byte buffers straight to
+          those calls. I also scan the request in its buffer and decode headers on demand. I want
+          fewer copies, fewer handoffs and less work per request. For the performance of the whole
+          server, my numbers below come from comparisons with Axum and Go. I’d need a matched C
+          benchmark to put a number on how close I am to a C server.
+          {" "}<a href="https://github.com/christian-draeger/ktserve/blob/main/components/ktserve/src/nativeMain/kotlin/codes/draeger/ktserve/transport/EpollTransport.kt">My Linux transport code</a>
         </p>
         <p>
           I got the big throughput jump when I let ktServe use a second worker. In my expanded
@@ -176,8 +192,8 @@ export default function WhyKtServe() {
         <p>
           This is the bit that still makes me grin. After all those profiles, all that kernel
           work and all those benchmark runs, this is what I get to write.
-          {" "}<Link href="/docs/kotlin/">Build your first route</Link>
-          {" · "}<Link href="/">Try it in the browser terminal</Link>
+          {" "}<Link href="/docs/kotlin/">Kotlin quickstart</Link>
+          {" · "}<Link href="/">Browser terminal</Link>
         </p>
       </div>
     </article>
