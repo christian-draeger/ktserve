@@ -16,6 +16,14 @@ Edit the Kotlin example on the homepage to try autocomplete and compiler diagnos
 
 The Docker image forwards compiler diagnostics and completions to `PREVIEW_COMPILER_UPSTREAM` on the private Docker network. Set `PREVIEW_AUTH_UPSTREAM` to the private OAuth2 Proxy address for `/oauth2/` and `/api/previews`. Both addresses include a port and omit the trailing slash. The preview deployment must register the public docs origin plus `/oauth2/callback` in Logto and use that origin for OAuth2 Proxy's redirect and the controller's CSRF check. Terminate public HTTPS at the ingress and forward the original scheme and host.
 
+## Browser terminal
+
+Open the Terminal tab on the homepage and click **Run in browser**. **Serve folder** runs the ktServe ARM64 CLI in a Debian guest and serves `public/health.json`. **Kotlin route** and **Kotlin app** load a Java 21 runtime and the Kotlin/JVM compiler on demand, then compile and run the displayed source in the guest. The browser launcher supports `ktserve run -` and `ktserve run --source -` and forwards other commands to the native CLI.
+
+The client pane requests the running server with guest curl and accepts shell input. Stopping the demo or switching examples ends the guest. The guest has no external network or persistent disk.
+
+The site build copies the pinned SDK kernel from npm and checks SHA-256 for the [Debian image](https://github.com/pithings/unkernel/releases/tag/v0.3.0-261130-3ef745b) and [ARM64 CLI](https://github.com/christian-draeger/ktserve/releases/tag/cli-preview-0.1.7). The static export serves the runtime assets and upstream license notices under `/browser-terminal/`.
+
 ## Docker
 
 From the repository root, build and run the exported site.

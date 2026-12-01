@@ -84,6 +84,15 @@ jobs:
           asset=$(find docs-site/out/_next/static -name '*.js' -print -quit)
           test -n "$asset"
           curl -fsS "http://$address/${asset#docs-site/out/}" | cmp "$asset" -
+          curl -fsSI "http://$address/browser-terminal/unkernel.wasm" | tr -d '\r' | grep -iq '^content-type: application/wasm$'
+          range_code=$(curl -fsS --range 0-127 -o "$RUNNER_TEMP/ktserve-distro-range" \
+            -w '%{http_code}' "http://$address/browser-terminal/debian.erofs")
+          test "$range_code" = 206
+          test "$(wc -c < "$RUNNER_TEMP/ktserve-distro-range")" -eq 128
+          curl -fsS "http://$address/browser-terminal/ktserve-jvm.sh" | cmp docs-site/scripts/browser-ktserve.sh -
+          runtime_bytes=$(wc -c < docs-site/out/browser-terminal/kotlin-runtime.tar.gz)
+          served_bytes=$(curl -fsSI "http://$address/browser-terminal/kotlin-runtime.tar.gz" | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }')
+          test "$served_bytes" -eq "$runtime_bytes"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: docs-static-export

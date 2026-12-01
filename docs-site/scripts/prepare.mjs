@@ -3,6 +3,8 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepareBrowserTerminal } from "./prepare-browser-terminal.mjs";
+import { prepareKotlinTerminal } from "./prepare-kotlin-terminal.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
@@ -37,3 +39,6 @@ try {
 } finally {
   await rm(staging, { recursive: true, force: true });
 }
+
+await Promise.all([prepareBrowserTerminal(publicDir), prepareKotlinTerminal(publicDir)]);
+await cp(new URL("./browser-ktserve.sh", import.meta.url), join(publicDir, "browser-terminal", "ktserve-jvm.sh"));
