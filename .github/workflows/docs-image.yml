@@ -68,13 +68,15 @@ jobs:
           address=$(docker port "$container" 8080/tcp)
           test "$(docker exec "$container" id -u)" -ne 0
           curl -fsS --retry 10 --retry-all-errors --retry-max-time 25 --retry-delay 1 --max-time 4 "http://$address/" > /dev/null
-          for path in / /docs/ /docs/{kotlin,cli,extensions,integrations,deployment,architecture,playground}/ \
+          for path in / /docs/ /docs/{kotlin,cli,extensions,integrations,deployment,architecture,playground,why-ktserve}/ \
             /{docs,extensions,architecture,benchmarks}.html /{app,data,legacy-redirect}.js \
             /styles.css /assets/chart.umd.min.js; do
             expected="docs-site/out${path}"
             [[ "$path" != */ ]] || expected+="index.html"
             curl -fsS "http://$address$path" | cmp "$expected" -
           done
+          grep -Fq 'href="/docs/why-ktserve/"' docs-site/out/docs/index.html
+          grep -Fq 'Why I built ktServe' docs-site/out/docs/why-ktserve/index.html
           grep -Fq 'href="/docs/playground/"' docs-site/out/docs/kotlin/index.html
           grep -Fq 'Sign in with Logto' docs-site/out/docs/playground/index.html
           grep -Fq 'href="/oauth2/start?rd=%2Fdocs%2Fplayground%2F"' docs-site/out/docs/playground/index.html

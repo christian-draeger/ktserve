@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { docsHref, guides } from "../../lib/navigation";
+import { docsHref, guides, ktServeStory } from "../../lib/navigation";
 import { playground } from "@/lib/playground";
 
 export function GuideNavigation() {
   const pathname = usePathname();
   const mobile = useRef<HTMLDetailsElement>(null);
-  const links = [{ href: docsHref, title: "Overview" }, ...guides, playground];
+  const links = [{ href: docsHref, title: "Overview" }, ...guides, playground, ktServeStory];
   const current = (href: string) => pathname.replace(/\/$/, "") === href.replace(/\/$/, "");
 
   useEffect(() => {

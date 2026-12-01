@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { guides } from "../../lib/navigation";
+import { guides, ktServeStory } from "../../lib/navigation";
 
 export const metadata: Metadata = {
   title: "Documentation",
@@ -17,7 +17,7 @@ export default function DocsOverview() {
         <p>Build a standalone HTTP service, publish a directory, or run your existing Kotlin application on ktServe.</p>
       </header>
       <div className="docs-guide-grid">
-        {guides.map(({ href, title, description }) => (
+        {[...guides, ktServeStory].map(({ href, title, description }) => (
           <Link className="block rounded-[.8rem]" key={href} href={href}>
             <Card className="docs-guide-card h-full shadow-none">
               <CardContent className="p-0">

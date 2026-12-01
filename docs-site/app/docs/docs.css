@@ -233,6 +233,46 @@
   text-decoration-color: currentColor;
 }
 
+.docs-article-table {
+  margin-block: 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--docs-line);
+  border-radius: .65rem;
+}
+
+.docs-article-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.docs-article-table th,
+.docs-article-table td {
+  padding: .6rem .8rem;
+  border-block-end: 1px solid var(--docs-line);
+  text-align: start;
+}
+
+.docs-article-table :is(th, td):not(:first-child) {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.docs-article-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.docs-article-table thead,
+.docs-article-table tr[data-ktserve] {
+  background: var(--docs-surface);
+}
+
+.docs-article-table tr[data-ktserve] th {
+  color: var(--docs-accent);
+}
+
 .docs-prose .code-window {
   position: relative;
   min-width: 0;

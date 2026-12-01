@@ -2,6 +2,12 @@ import { playground } from "./playground";
 
 export const docsHref = "/docs/";
 
+export const ktServeStory = {
+  title: "Why I built ktServe",
+  href: "/docs/why-ktserve/",
+  description: "I wanted the speed of a small native HTTP server and the Kotlin I actually like to write.",
+};
+
 type GuideSlug = "kotlin" | "cli" | "extensions" | "integrations" | "deployment" | "architecture";
 
 export type Guide = {
@@ -87,6 +93,7 @@ export const guides: readonly Guide[] = [
 export const docSearchItems = [
   { title: "Documentation", href: docsHref, description: "Quickstarts, guides and platform support." },
   playground,
+  ktServeStory,
   ...guides.flatMap((guide) => [
     { title: guide.title, href: guide.href, description: guide.description },
     ...guide.sections.map(({ id, title }) => ({
